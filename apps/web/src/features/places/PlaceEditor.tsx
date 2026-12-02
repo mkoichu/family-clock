@@ -1,11 +1,12 @@
 import { placeInputSchema, type LatLng, type Place } from '@family-clock/shared';
-import { useState, type FormEvent } from 'react';
+import { useMemo, useState, type FormEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 import { BigButton } from '../../ui/BigButton';
 import { ConfirmButton } from '../../ui/ConfirmButton';
 import { Dialog } from '../../ui/Dialog';
 import { placesRepo } from '../data/repos';
 import { useGeocoder } from '../map/geocoder';
+import { MapView } from '../map/MapView';
 import { resizeAvatar } from '../members/resizeAvatar';
 
 export const PLACE_ICONS = [
@@ -47,6 +48,7 @@ export function PlaceEditor({ place, onClose }: { place?: Place; onClose(): void
   const [address, setAddress] = useState('');
   const [found, setFound] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const circle = useMemo(() => (point ? { center: point, radiusM } : null), [point, radiusM]);
 
   async function findAddress() {
     const r = await geocode(address.trim());
@@ -111,6 +113,19 @@ export function PlaceEditor({ place, onClose }: { place?: Place; onClose(): void
           </BigButton>
           {found && <span>✅ {t('places.found', { address: found })}</span>}
         </div>
+        <MapView
+          className="map-picker"
+          entries={[]}
+          places={[]}
+          focus={point}
+          circle={circle}
+          onSelectMember={() => {}}
+          onPick={(p) => {
+            setPoint(p);
+            setFound(null);
+            setError(null);
+          }}
+        />
         <div className="field">
           <label htmlFor="place-radius">{t('places.radius', { m: radiusM })}</label>
           <input

@@ -68,3 +68,16 @@ describe('PlaceEditor', () => {
     expect(screen.getAllByRole('radio')).toHaveLength(24);
   });
 });
+
+describe('PlaceEditor map picking', () => {
+  it('tapping the map sets the location and previews the radius circle', async () => {
+    render(<PlaceEditor onClose={onClose} />);
+    await userEvent.type(screen.getByLabelText('Название'), 'Дом Ани');
+    await userEvent.click(screen.getByRole('button', { name: /Нажмите на карту/ }));
+    expect(screen.getByTestId('circle')).toHaveTextContent('circle 150 m');
+    await userEvent.click(screen.getByRole('button', { name: /Сохранить/ }));
+    expect(create).toHaveBeenCalledWith(
+      expect.objectContaining({ lat: 32.0809, lng: 34.7806, radiusM: 150 }),
+    );
+  });
+});

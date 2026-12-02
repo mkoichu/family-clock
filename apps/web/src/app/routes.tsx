@@ -2,6 +2,7 @@ import { Navigate, Route, Routes } from 'react-router';
 import { AuthGate } from '../features/auth/AuthGate';
 import { FamilyDataProvider } from '../features/data/FamilyData';
 import { ViewersPage } from '../features/admin/ViewersPage';
+import { MapPage } from '../features/map/MapPage';
 import { ListView } from '../features/members/ListView';
 import { PlacesPage } from '../features/places/PlacesPage';
 import { SettingsPage } from '../features/settings/SettingsPage';
@@ -20,6 +21,7 @@ export function AppRoutes() {
         }
       >
         <Route path="/list" element={<ListView />} />
+        <Route path="/map" element={<MapPage />} />
         <Route path="/places" element={<PlacesPage />} />
         <Route path="/admin" element={<ViewersPage />} />
         <Route path="/settings" element={<SettingsPage />} />

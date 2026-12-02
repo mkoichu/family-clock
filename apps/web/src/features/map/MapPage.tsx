@@ -1,0 +1,97 @@
+import { smallestEnclosingCircle, type LatLng, type Member } from '@family-clock/shared';
+import { useMemo, useState } from 'react';
+import { useTranslation } from 'react-i18next';
+import { Avatar } from '../../ui/Avatar';
+import { BigButton } from '../../ui/BigButton';
+import { useFamily } from '../data/FamilyData';
+import { MemberEditor } from '../members/MemberEditor';
+import { MapView } from './MapView';
+
+/** A fresh object each time, so focusing the same member again re-pans. */
+const toLatLng = ({ lat, lng }: LatLng): LatLng => ({ lat, lng });
+
+export function MapPage() {
+  const { t } = useTranslation();
+  const { entries, places } = useFamily();
+  const located = useMemo(() => entries.filter((e) => e.location), [entries]);
+  const [query, setQuery] = useState('');
+  const [focus, setFocus] = useState<LatLng | null>(null);
+  const [showAll, setShowAll] = useState(false);
+  const [message, setMessage] = useState<string | null>(null);
+  const [editing, setEditing] = useState<Member | null>(null);
+
+  const q = query.trim().toLocaleLowerCase();
+  const results = q ? located.filter((e) => e.member.name.toLocaleLowerCase().includes(q)) : [];
+
+  const circle = useMemo(() => {
+    if (!showAll) return null;
+    const c = smallestEnclosingCircle(located.filter((e) => !e.stale).map((e) => e.location!));
+    return c && c.radiusM > 0 ? c : null;
+  }, [showAll, located]);
+
+  function showEveryone() {
+    const fresh = located.filter((e) => !e.stale);
+    setMessage(fresh.length === 0 ? t('map.nobodyToShow') : null);
+    if (fresh.length === 1) setFocus(toLatLng(fresh[0]!.location!));
+    setShowAll(fresh.length > 1);
+  }
+
+  return (
+    <div className="map-page">
+      <div className="map-toolbar">
+        <div className="map-search">
+          <input
+            type="search"
+            className="search-input"
+            placeholder={t('map.searchPlaceholder')}
+            aria-label={t('map.searchPlaceholder')}
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+          />
+          {q && (
+            <div className="search-results card">
+              {results.length === 0 && <p>{t('map.noResults')}</p>}
+              {results.map((e) => (
+                <button
+                  key={e.member.id}
+                  type="button"
+                  className="search-result"
+                  onClick={() => {
+                    setFocus(toLatLng(e.location!));
+                    setShowAll(false);
+                    setQuery('');
+                  }}
+                >
+                  <Avatar src={e.member.avatar} name={e.member.name} size={44} />
+                  {e.member.name}
+                </button>
+              ))}
+            </div>
+          )}
+        </div>
+        <BigButton
+          icon="⭕"
+          variant={showAll ? 'primary' : 'secondary'}
+          aria-pressed={showAll}
+          onClick={showEveryone}
+        >
+          {t('map.showEveryone')}
+        </BigButton>
+      </div>
+      {message && (
+        <p className="map-message" role="status">
+          {message}
+        </p>
+      )}
+      <MapView
+        className="map-full"
+        entries={located}
+        places={places}
+        focus={focus}
+        circle={circle}
+        onSelectMember={(id) => setEditing(entries.find((e) => e.member.id === id)?.member ?? null)}
+      />
+      {editing && <MemberEditor member={editing} onClose={() => setEditing(null)} />}
+    </div>
+  );
+}

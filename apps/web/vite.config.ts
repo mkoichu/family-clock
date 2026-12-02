@@ -31,5 +31,6 @@ export default defineConfig({
     environment: 'jsdom',
     include: ['src/**/*.test.{ts,tsx}'],
     setupFiles: ['./src/test/setup.ts'],
+    env: { VITE_MAP_PROVIDER: 'stub' },
   },
 });
