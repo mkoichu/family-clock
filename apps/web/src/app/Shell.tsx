@@ -1,5 +1,6 @@
 import { useTranslation } from 'react-i18next';
 import { Link, Outlet } from 'react-router';
+import { MapsProvider } from '../features/map/MapsProvider';
 import { usePref } from '../lib/prefs';
 import { useWakeLock } from '../lib/useWakeLock';
 import { TabBar } from '../ui/TabBar';
@@ -18,7 +19,9 @@ export function Shell() {
         </Link>
       </header>
       <main className="shell-main">
-        <Outlet />
+        <MapsProvider>
+          <Outlet />
+        </MapsProvider>
       </main>
       <TabBar />
     </div>

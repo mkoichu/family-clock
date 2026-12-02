@@ -31,7 +31,7 @@ interface FamilyData {
   loading: boolean;
 }
 
-const FamilyDataContext = createContext<FamilyData | null>(null);
+export const FamilyDataContext = createContext<FamilyData | null>(null);
 
 /** One set of live listeners for the whole signed-in app, so switching tabs never resubscribes. */
 export function FamilyDataProvider({ children }: { children: ReactNode }) {

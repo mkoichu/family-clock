@@ -18,7 +18,6 @@ vi.mock('../features/auth/AuthProvider', () => ({
     </AuthContext.Provider>
   ),
 }));
-vi.mock('../lib/firebase', () => ({ auth: {}, db: {}, rtdb: {}, functions: {} }));
 vi.mock('virtual:pwa-register/react', () => ({
   useRegisterSW: () => ({ needRefresh: [false, () => {}], updateServiceWorker: async () => {} }),
 }));

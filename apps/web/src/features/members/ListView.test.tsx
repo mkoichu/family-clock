@@ -1,0 +1,90 @@
+import type { Member, Place } from '@family-clock/shared';
+import { screen, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { describe, expect, it, vi } from 'vitest';
+import { fresh, renderWithFamily } from '../../test/renderWithFamily';
+
+vi.mock('./MemberEditor', () => ({
+  MemberEditor: ({ member }: { member: Member }) => <div role="dialog">editing {member.name}</div>,
+}));
+const { ListView } = await import('./ListView');
+
+const beach: Place = { id: 'b', name: 'Пляж', icon: '🏖️', lat: 32.05, lng: 34.75, radiusM: 500 };
+const anya: Member = {
+  id: 'a',
+  name: 'Аня',
+  status: 'active',
+  home: { address: 'Дом', lat: 31, lng: 34 },
+  placeInfo: {
+    lat: 32.05,
+    lng: 34.75,
+    city: 'Тель-Авив',
+    placeName: 'Cafe',
+    photoUri: 'https://x/p.jpg',
+    at: 1,
+  },
+};
+const row = (name: string) => screen.getByRole('button', { name: new RegExp(name) });
+
+describe('ListView', () => {
+  it('shows the special place over the city and the Google place', () => {
+    renderWithFamily(<ListView />, {
+      members: [anya],
+      places: [beach],
+      locations: { a: fresh(32.05, 34.75) },
+    });
+    const r = row('Аня');
+    expect(within(r).getByText(/Пляж/)).toBeInTheDocument();
+    expect(within(r).queryByText(/Тель-Авив/)).not.toBeInTheDocument();
+  });
+
+  it('shows "Дома" when at home, even inside a special place', () => {
+    const home = { address: 'Дом', lat: 32.05, lng: 34.75 };
+    renderWithFamily(<ListView />, {
+      members: [{ ...anya, home }],
+      places: [beach],
+      locations: { a: fresh(32.05, 34.75) },
+    });
+    expect(within(row('Аня')).getByText(/Дома/)).toBeInTheDocument();
+  });
+
+  it('shows the Google place name, city and photo when travelling', () => {
+    renderWithFamily(<ListView />, { members: [anya], locations: { a: fresh(32.05, 34.75) } });
+    const r = row('Аня');
+    expect(within(r).getByText(/Cafe/)).toBeInTheDocument();
+    expect(within(r).getByText(/Тель-Авив/)).toBeInTheDocument();
+    expect(r.querySelector('img[src="https://x/p.jpg"]')).not.toBeNull();
+  });
+
+  it('shows "no location yet" in Russian', () => {
+    renderWithFamily(<ListView />, { members: [{ id: 'z', name: 'Зоя', status: 'active' }] });
+    expect(within(row('Зоя')).getByText('Пока нет данных о местоположении')).toBeInTheDocument();
+  });
+
+  it('shows "last seen" for a stale location', () => {
+    renderWithFamily(<ListView />, { members: [anya], locations: { a: fresh(33, 35, 90) } });
+    expect(within(row('Аня')).getByText(/Последний раз/)).toBeInTheDocument();
+  });
+
+  it('shows "updated … ago" for a fresh location', () => {
+    renderWithFamily(<ListView />, { members: [anya], locations: { a: fresh(33, 35, 5) } });
+    expect(within(row('Аня')).getByText(/Обновлено 5 минут назад/)).toBeInTheDocument();
+  });
+
+  it('lists invited members separately with their status', () => {
+    renderWithFamily(<ListView />, { members: [anya, { id: 'i', name: 'Ира', status: 'invited' }] });
+    expect(screen.getByText('Ожидают ответа')).toBeInTheDocument();
+    expect(within(row('Ира')).getByText('Приглашение отправлено')).toBeInTheDocument();
+  });
+
+  it('shows the empty state', () => {
+    renderWithFamily(<ListView />);
+    expect(screen.getByText(/Пока никого нет/)).toBeInTheDocument();
+  });
+
+  it('tapping a row opens the editor', async () => {
+    renderWithFamily(<ListView />, { members: [anya] });
+    await userEvent.click(row('Аня'));
+    expect(screen.getByRole('dialog')).toHaveTextContent('editing Аня');
+  });
+});

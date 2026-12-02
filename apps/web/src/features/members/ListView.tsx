@@ -1,0 +1,77 @@
+import type { Member } from '@family-clock/shared';
+import { useState } from 'react';
+import { useTranslation } from 'react-i18next';
+import { relativeTime } from '../../i18n';
+import { useNow } from '../../lib/useNow';
+import { Avatar } from '../../ui/Avatar';
+import { useFamily, useFamilyData } from '../data/FamilyData';
+import { MemberEditor } from './MemberEditor';
+import { placeLine } from './placeLine';
+
+const STATUS_KEY = {
+  invited: 'members.statusInvited',
+  declined: 'members.statusDeclined',
+  revoked: 'members.statusRevoked',
+} as const;
+
+export function ListView() {
+  const { t } = useTranslation();
+  const { entries, places } = useFamily();
+  const { members } = useFamilyData();
+  const now = useNow(60_000);
+  const [editing, setEditing] = useState<Member | null>(null);
+  const pending = members.filter((m) => m.status !== 'active').sort((a, b) => a.name.localeCompare(b.name));
+
+  return (
+    <div className="member-list">
+      <h2>{t('members.title')}</h2>
+      {members.length === 0 && <p className="lead">{t('members.empty')}</p>}
+      {entries.map((entry) => {
+        const { member, location, stale } = entry;
+        const line = placeLine(entry, places, t);
+        return (
+          <button
+            key={member.id}
+            type="button"
+            className="member-row card"
+            onClick={() => setEditing(member)}
+          >
+            <Avatar src={member.avatar} name={member.name} size={72} />
+            <span className="member-text">
+              <strong className="member-name">{member.name}</strong>
+              <span className="member-place">{line.text}</span>
+              {location && (
+                <span className={stale ? 'member-time stale' : 'member-time'}>
+                  {t(stale ? 'status.lastSeen' : 'status.updated', {
+                    time: relativeTime(location.tst * 1000, now),
+                  })}
+                </span>
+              )}
+            </span>
+            {line.photoUri && <img className="place-photo" src={line.photoUri} alt="" loading="lazy" />}
+          </button>
+        );
+      })}
+      {pending.length > 0 && (
+        <>
+          <h3>{t('members.pending')}</h3>
+          {pending.map((m) => (
+            <button
+              key={m.id}
+              type="button"
+              className="member-row card pending"
+              onClick={() => setEditing(m)}
+            >
+              <Avatar src={m.avatar} name={m.name} size={56} />
+              <span className="member-text">
+                <strong className="member-name">{m.name}</strong>
+                <span className="muted">{t(STATUS_KEY[m.status as keyof typeof STATUS_KEY])}</span>
+              </span>
+            </button>
+          ))}
+        </>
+      )}
+      {editing && <MemberEditor member={editing} onClose={() => setEditing(null)} />}
+    </div>
+  );
+}
