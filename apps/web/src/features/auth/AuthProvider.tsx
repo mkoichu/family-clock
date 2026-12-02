@@ -5,26 +5,17 @@ import {
   signInWithPopup,
   signInWithRedirect,
   signOut as fbSignOut,
-  type User,
 } from 'firebase/auth';
 import { doc, getDoc } from 'firebase/firestore';
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { auth, db } from '../../lib/firebase';
+import { checkAccess } from './access';
 import { AuthContext, type AuthState } from './useAuth';
+
+const isViewer = async (email: string) => (await getDoc(doc(db, 'viewers', email))).exists();
 
 const provider = new GoogleAuthProvider();
 provider.setCustomParameters({ prompt: 'select_account' });
-
-async function hasAccess(user: User): Promise<boolean> {
-  const email = user.email?.toLowerCase();
-  if (!email || !user.emailVerified) return false;
-  if (email === ADMIN_EMAIL) return true;
-  try {
-    return (await getDoc(doc(db, 'viewers', email))).exists();
-  } catch {
-    return false;
-  }
-}
 
 async function signIn() {
   try {
@@ -51,8 +42,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       const call = ++latest;
       if (!user) return setState({ status: 'signedOut', user: null });
       setState({ status: 'loading', user });
-      const ok = await hasAccess(user);
-      if (call === latest) setState({ status: ok ? 'viewer' : 'denied', user });
+      const ok = await checkAccess(user, isViewer, undefined, () => call === latest);
+      if (ok !== null && call === latest) setState({ status: ok ? 'viewer' : 'denied', user });
     });
   }, []);
 

@@ -10,8 +10,15 @@ import { invitesApi } from '../data/repos';
 import { APP_STORE_URL, buildOwnTracksConfig, ownTracksDeepLink, PLAY_STORE_URL } from './owntracksConfig';
 
 type View =
-  { kind: 'loading' } | { kind: 'invalid' } | { kind: 'member'; name: string; status: MemberStatus };
+  | { kind: 'loading' }
+  | { kind: 'invalid' }
+  | { kind: 'offline' }
+  | { kind: 'member'; name: string; status: MemberStatus };
 type Action = 'accept' | 'decline' | 'revoke';
+
+/** Only a rejected token means a dead link; anything else (offline, cold start) is worth a retry. */
+const errorView = (e: unknown): View =>
+  (e as { code?: string }).code === 'functions/permission-denied' ? { kind: 'invalid' } : { kind: 'offline' };
 
 const platform = (): 'ios' | 'android' | 'other' => {
   const ua = navigator.userAgent;
@@ -26,6 +33,7 @@ export function JoinPage() {
   const token = new URLSearchParams(useLocation().hash.slice(1)).get('t') ?? '';
   const [view, setView] = useState<View>({ kind: 'loading' });
   const [busy, setBusy] = useState(false);
+  const [attempt, setAttempt] = useState(0);
 
   useEffect(() => {
     if (!localStorage.getItem('lang'))
@@ -39,18 +47,25 @@ export function JoinPage() {
     invitesApi
       .respond({ memberId, token, action: 'info' })
       .then((r) => live && setView({ kind: 'member', ...r }))
-      .catch(() => live && setView({ kind: 'invalid' }));
+      .catch((e: unknown) => live && setView(errorView(e)));
     return () => {
       live = false;
     };
-  }, [memberId, token, tokenOk]);
+  }, [memberId, token, tokenOk, attempt]);
+
+  const retry = () => {
+    setView({ kind: 'loading' });
+    setAttempt((n) => n + 1);
+  };
 
   async function act(action: Action) {
     setBusy(true);
     try {
       setView({ kind: 'member', ...(await invitesApi.respond({ memberId, token, action })) });
-    } catch {
-      setView({ kind: 'invalid' });
+    } catch (e) {
+      // failed-precondition: the link changed state elsewhere (another tab); show where it stands now.
+      if ((e as { code?: string }).code === 'functions/failed-precondition') retry();
+      else setView(errorView(e));
     } finally {
       setBusy(false);
     }
@@ -76,6 +91,16 @@ export function JoinPage() {
       <Card>
         <h2>{t('join.invalidTitle')}</h2>
         <p className="lead">{t('join.invalidText')}</p>
+      </Card>
+    );
+  else if (view.kind === 'offline')
+    body = (
+      <Card>
+        <h2>{t('join.offlineTitle')}</h2>
+        <p className="lead">{t('join.offlineText')}</p>
+        <BigButton icon="🔄" onClick={retry}>
+          {t('join.retry')}
+        </BigButton>
       </Card>
     );
   else if (view.kind === 'loading') body = <p role="status">{t('common.loading')}</p>;

@@ -1,18 +1,35 @@
-import { haversineMeters, type LatLng, type Location, type PlaceInfo } from '@family-clock/shared';
+import {
+  HOME_WORK_RADIUS_M,
+  haversineMeters,
+  type LatLng,
+  type Location,
+  type PlaceInfo,
+} from '@family-clock/shared';
 import { defineSecret } from 'firebase-functions/params';
 import { onValueWritten } from 'firebase-functions/database';
 import { logger } from 'firebase-functions';
 import { firestore } from './lib/admin';
 
+// Keeps Geocoding/Places inside the free monthly quota: OwnTracks posts every 60 s.
 const MOVE_THRESHOLD_M = 150;
-const MAX_AGE_MS = 30 * 60 * 1000;
+const MIN_INTERVAL_MS = 10 * 60 * 1000;
+const MAX_AGE_MS = 24 * 60 * 60 * 1000;
 /** Place names and cities are fetched in the default UI language. */
 const LANGUAGE = 'ru';
 
 const mapsServerKey = defineSecret('MAPS_SERVER_KEY');
 
-export function shouldEnrich(prev: PlaceInfo | undefined, loc: Location, nowMs: number): boolean {
-  return !prev || haversineMeters(prev, loc) > MOVE_THRESHOLD_M || nowMs - prev.at > MAX_AGE_MS;
+/** `known`: the member's home/work, where the List shows that label instead of place info. */
+export function shouldEnrich(
+  prev: PlaceInfo | undefined,
+  loc: Location,
+  nowMs: number,
+  known: LatLng[] = [],
+): boolean {
+  if (known.some((k) => haversineMeters(k, loc) <= HOME_WORK_RADIUS_M)) return false;
+  if (!prev) return true;
+  const age = nowMs - prev.at;
+  return age > MAX_AGE_MS || (age > MIN_INTERVAL_MS && haversineMeters(prev, loc) > MOVE_THRESHOLD_M);
 }
 
 async function getJson(fetchFn: typeof fetch, url: string, init?: RequestInit): Promise<unknown> {
@@ -97,7 +114,8 @@ export const onLocationWritten = onValueWritten(
     const member = await ref.get();
     if (!member.exists) return;
     const now = Date.now();
-    if (!shouldEnrich(member.get('placeInfo') as PlaceInfo | undefined, loc, now)) return;
+    const known = [member.get('home'), member.get('work')].filter(Boolean) as LatLng[];
+    if (!shouldEnrich(member.get('placeInfo') as PlaceInfo | undefined, loc, now, known)) return;
     const info = await fetchPlaceInfo(loc, key);
     await ref
       .update({ placeInfo: { ...info, at: now } })

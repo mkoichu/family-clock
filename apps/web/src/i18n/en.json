@@ -138,7 +138,10 @@
     "declinedText": "No problem. If you change your mind, open this link again.",
     "rejoin": "Join after all",
     "invalidTitle": "This link is not valid",
-    "invalidText": "Ask your family for a new link."
+    "invalidText": "Ask your family for a new link.",
+    "offlineTitle": "No connection",
+    "offlineText": "Couldn't reach the server. Check your internet and try again.",
+    "retry": "Try again"
   },
   "admin": {
     "title": "Who can view",

@@ -43,7 +43,7 @@ function MapCircle({ center, radiusM, faint }: { center: LatLng; radiusM: number
 }
 
 /** Moves the camera when focus or the "everyone" circle changes, and fits everyone once at start. */
-function Camera({ focus, circle, entries }: Pick<MapViewProps, 'focus' | 'circle' | 'entries'>) {
+function Camera({ focus, fitTo, entries }: Pick<MapViewProps, 'focus' | 'fitTo' | 'entries'>) {
   const map = useMap();
   const fitted = useRef(false);
   useEffect(() => {
@@ -60,8 +60,8 @@ function Camera({ focus, circle, entries }: Pick<MapViewProps, 'focus' | 'circle
     map.setZoom(Math.max(map.getZoom() ?? 15, 15));
   }, [map, focus]);
   useEffect(() => {
-    if (map && circle) map.fitBounds(boundsOf(circle.center, circle.radiusM), 40);
-  }, [map, circle]);
+    if (map && fitTo) map.fitBounds(boundsOf(fitTo.center, fitTo.radiusM), 40);
+  }, [map, fitTo]);
   return null;
 }
 
@@ -70,6 +70,7 @@ export function GoogleMapView({
   places,
   focus,
   circle,
+  fitTo,
   onSelectMember,
   onPick,
   className,
@@ -120,7 +121,7 @@ export function GoogleMapView({
             ),
         )}
         {circle && <MapCircle center={circle.center} radiusM={circle.radiusM} />}
-        <Camera focus={focus} circle={circle} entries={entries} />
+        <Camera focus={focus} fitTo={fitTo} entries={entries} />
       </Map>
     </div>
   );

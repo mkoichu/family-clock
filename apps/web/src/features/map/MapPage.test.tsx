@@ -73,6 +73,32 @@ describe('MapPage', () => {
     expect(lastProps!.circle!.radiusM).toBeLessThan(6000);
   });
 
+  it('"Show everyone" fits the view once per press, not on every re-render', async () => {
+    renderWithFamily(<MapPage />, {
+      members: [anya, boris],
+      locations: { a: fresh(32, 34.8), b: fresh(32.1, 34.8) },
+    });
+    await userEvent.click(screen.getByRole('button', { name: /Показать всех/ }));
+    const fit = lastProps!.fitTo;
+    expect(fit!.radiusM).toBeGreaterThan(5000);
+    await userEvent.type(screen.getByRole('searchbox'), 'x'); // any re-render
+    expect(lastProps!.fitTo).toBe(fit);
+  });
+
+  it('pressing "Show everyone" again turns the circle off', async () => {
+    renderWithFamily(<MapPage />, {
+      members: [anya, boris],
+      locations: { a: fresh(32, 34.8), b: fresh(32.1, 34.8) },
+    });
+    const button = screen.getByRole('button', { name: /Показать всех/ });
+    await userEvent.click(button);
+    expect(button).toHaveAttribute('aria-pressed', 'true');
+    await userEvent.click(button);
+    expect(button).toHaveAttribute('aria-pressed', 'false');
+    expect(lastProps!.circle).toBeNull();
+    expect(lastProps!.fitTo).toBeNull();
+  });
+
   it('passes only members with a location to the map', () => {
     renderWithFamily(<MapPage />, { members: [anya, boris], locations: { a: fresh(32, 34.8) } });
     expect(lastProps!.entries.map((e) => e.member.id)).toEqual(['a']);

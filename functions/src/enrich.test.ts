@@ -7,13 +7,22 @@ const prev: PlaceInfo = { lat: 32, lng: 34.8, city: 'Тель-Авив', at: NOW
 const at = (dLatMeters: number): Location => ({ lat: 32 + dLatMeters / 111_195, lng: 34.8, tst: NOW / 1000 });
 
 describe('shouldEnrich', () => {
+  const min = 60_000;
+  const old = (ms: number) => ({ ...prev, at: NOW - ms });
   it('true without previous info', () => expect(shouldEnrich(undefined, at(0), NOW)).toBe(true));
-  it('false after a 149 m move', () => expect(shouldEnrich(prev, at(149), NOW)).toBe(false));
-  it('true after a 151 m move', () => expect(shouldEnrich(prev, at(151), NOW)).toBe(true));
-  it('false at 29 min old', () =>
-    expect(shouldEnrich({ ...prev, at: NOW - 29 * 60_000 }, at(0), NOW)).toBe(false));
-  it('true at 31 min old', () =>
-    expect(shouldEnrich({ ...prev, at: NOW - 31 * 60_000 }, at(0), NOW)).toBe(true));
+  it('false after a 149 m move', () => expect(shouldEnrich(old(11 * min), at(149), NOW)).toBe(false));
+  it('true after a 151 m move once 10 min have passed', () =>
+    expect(shouldEnrich(old(11 * min), at(151), NOW)).toBe(true));
+  it('false after a 151 m move within 10 min of the last lookup (driving)', () =>
+    expect(shouldEnrich(old(9 * min), at(151), NOW)).toBe(false));
+  it('false for a member sitting still for 23 h', () =>
+    expect(shouldEnrich(old(23 * 60 * min), at(0), NOW)).toBe(false));
+  it('true once the info is 25 h old', () => expect(shouldEnrich(old(25 * 60 * min), at(0), NOW)).toBe(true));
+  it('false at home or work: the List shows that label, not the place info', () => {
+    const home = { lat: 32 + 1000 / 111_195, lng: 34.8 };
+    expect(shouldEnrich(undefined, at(1000 + 100), NOW, [home])).toBe(false);
+    expect(shouldEnrich(undefined, at(1000 + 200), NOW, [home])).toBe(true);
+  });
 });
 
 const json = (body: unknown, status = 200) =>

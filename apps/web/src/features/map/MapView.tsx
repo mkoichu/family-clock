@@ -4,12 +4,17 @@ import { GoogleMapView } from './GoogleMapView';
 import { MAP_PROVIDER } from './provider';
 import { StubMapView } from './StubMapView';
 
+type Circle = { center: LatLng; radiusM: number };
+
 export interface MapViewProps {
   entries: FamilyEntry[];
   places: Place[];
   /** Pan here when it changes (a new object re-pans to the same point). */
   focus: LatLng | null;
-  circle: { center: LatLng; radiusM: number } | null;
+  /** Drawn and kept up to date as people move. */
+  circle: Circle | null;
+  /** Fit the camera to this when it changes (a new object per "Show everyone" press). */
+  fitTo?: Circle | null;
   onSelectMember(id: string): void;
   onPick?(p: LatLng): void;
   className?: string;

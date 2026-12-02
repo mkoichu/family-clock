@@ -9,10 +9,13 @@ export interface IngestDeps {
   getTokenHash(id: string): Promise<string | null>;
   getLastTst(id: string): Promise<number | null>;
   writeLocation(id: string, loc: Location): Promise<void>;
+  nowMs(): number;
 }
 
 /** Minimum seconds between stored fixes for one member. */
 const MIN_INTERVAL_S = 5;
+/** A fix further ahead than this is a wrong phone clock; storing it would block every later fix. */
+const MAX_FUTURE_S = 300;
 const OK = { status: 200, body: [] as unknown[] };
 const UNAUTHORIZED = { status: 401, body: { error: 'unauthorized' } };
 
@@ -35,6 +38,7 @@ export async function handleOwnTracks(
   if (!parsed.success) return OK;
   const { lat, lon, tst, acc, batt } = parsed.data;
 
+  if (tst > deps.nowMs() / 1000 + MAX_FUTURE_S) return OK;
   const last = await deps.getLastTst(creds.user);
   if (last !== null && tst < last + MIN_INTERVAL_S) return OK;
 
@@ -57,6 +61,7 @@ const firebaseDeps = (): IngestDeps => ({
   writeLocation: async (id, loc) => {
     await rtdb().ref(`locations/${id}`).set(loc);
   },
+  nowMs: Date.now,
 });
 
 export const owntracks = onRequest({ maxInstances: 2 }, async (req, res) => {

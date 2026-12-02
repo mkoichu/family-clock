@@ -32,6 +32,28 @@ describe('JoinPage', () => {
     expect(screen.queryByRole('button', { name: /Присоединиться|Прекратить/ })).toBeNull();
   });
 
+  it('a network error offers a retry instead of calling the link invalid', async () => {
+    respond
+      .mockRejectedValueOnce(Object.assign(new Error('x'), { code: 'functions/unavailable' }))
+      .mockResolvedValueOnce({ name: 'Аня', status: 'invited' });
+    renderJoin();
+    expect(await screen.findByText('Нет связи')).toBeInTheDocument();
+    expect(screen.queryByText('Ссылка недействительна')).toBeNull();
+    await userEvent.click(screen.getByRole('button', { name: /Попробовать снова/ }));
+    expect(await screen.findByText('Здравствуйте, Аня!')).toBeInTheDocument();
+  });
+
+  it('Join after the link was already used elsewhere shows the current state', async () => {
+    respond
+      .mockResolvedValueOnce({ name: 'Аня', status: 'invited' })
+      .mockRejectedValueOnce(Object.assign(new Error('x'), { code: 'functions/failed-precondition' }))
+      .mockResolvedValueOnce({ name: 'Аня', status: 'active' });
+    renderJoin();
+    await userEvent.click(await screen.findByRole('button', { name: /Присоединиться/ }));
+    expect(await screen.findByText('Вы делитесь местоположением')).toBeInTheDocument();
+    expect(respond).toHaveBeenLastCalledWith({ memberId: 'm1', token: TOKEN, action: 'info' });
+  });
+
   it('a link without a token is invalid without calling the server', async () => {
     renderJoin('');
     expect(await screen.findByText('Ссылка недействительна')).toBeInTheDocument();

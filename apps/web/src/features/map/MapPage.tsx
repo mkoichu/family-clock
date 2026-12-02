@@ -5,7 +5,7 @@ import { Avatar } from '../../ui/Avatar';
 import { BigButton } from '../../ui/BigButton';
 import { useFamily } from '../data/FamilyData';
 import { MemberEditor } from '../members/MemberEditor';
-import { MapView } from './MapView';
+import { MapView, type MapViewProps } from './MapView';
 
 /** A fresh object each time, so focusing the same member again re-pans. */
 const toLatLng = ({ lat, lng }: LatLng): LatLng => ({ lat, lng });
@@ -17,23 +17,31 @@ export function MapPage() {
   const [query, setQuery] = useState('');
   const [focus, setFocus] = useState<LatLng | null>(null);
   const [showAll, setShowAll] = useState(false);
+  const [fitTo, setFitTo] = useState<MapViewProps['circle']>(null);
   const [message, setMessage] = useState<string | null>(null);
   const [editing, setEditing] = useState<Member | null>(null);
 
   const q = query.trim().toLocaleLowerCase();
   const results = q ? located.filter((e) => e.member.name.toLocaleLowerCase().includes(q)) : [];
 
-  const circle = useMemo(() => {
-    if (!showAll) return null;
+  const everyone = useMemo(() => {
     const c = smallestEnclosingCircle(located.filter((e) => !e.stale).map((e) => e.location!));
     return c && c.radiusM > 0 ? c : null;
-  }, [showAll, located]);
+  }, [located]);
+  const circle = showAll ? everyone : null;
 
+  /** Toggles the circle; the camera fits only on the press, so zooming in afterwards sticks. */
   function showEveryone() {
+    if (showAll) {
+      setShowAll(false);
+      setFitTo(null);
+      return;
+    }
     const fresh = located.filter((e) => !e.stale);
     setMessage(fresh.length === 0 ? t('map.nobodyToShow') : null);
     if (fresh.length === 1) setFocus(toLatLng(fresh[0]!.location!));
     setShowAll(fresh.length > 1);
+    setFitTo(fresh.length > 1 && everyone ? { ...everyone } : null);
   }
 
   return (
@@ -59,6 +67,7 @@ export function MapPage() {
                   onClick={() => {
                     setFocus(toLatLng(e.location!));
                     setShowAll(false);
+                    setFitTo(null);
                     setQuery('');
                   }}
                 >
@@ -89,6 +98,7 @@ export function MapPage() {
         places={places}
         focus={focus}
         circle={circle}
+        fitTo={fitTo}
         onSelectMember={(id) => setEditing(entries.find((e) => e.member.id === id)?.member ?? null)}
       />
       {editing && <MemberEditor member={editing} onClose={() => setEditing(null)} />}

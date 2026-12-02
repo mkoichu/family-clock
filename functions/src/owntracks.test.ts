@@ -21,6 +21,7 @@ beforeEach(() => {
     getStatus: async (id) => (id === 'm1' ? status : null),
     getTokenHash: async (id) => (id === 'm1' ? hashToken(TOKEN) : null),
     getLastTst: async () => lastTst,
+    nowMs: () => loc.tst * 1000 + 60_000,
     writeLocation: async (id, l) => {
       written.push({ id, loc: l });
     },
@@ -28,6 +29,17 @@ beforeEach(() => {
 });
 
 describe('handleOwnTracks', () => {
+  it('ignores a fix more than 5 min in the future (phone clock wrong), still 200 []', async () => {
+    const res = await handleOwnTracks(deps, GOOD, { ...loc, tst: loc.tst + 60 + 301 });
+    expect(res).toEqual({ status: 200, body: [] });
+    expect(written).toEqual([]);
+  });
+
+  it('accepts a fix up to 5 min in the future (small clock skew)', async () => {
+    await handleOwnTracks(deps, GOOD, { ...loc, tst: loc.tst + 60 + 299 });
+    expect(written).toHaveLength(1);
+  });
+
   it('401 when auth header missing', async () => {
     expect((await handleOwnTracks(deps, undefined, loc)).status).toBe(401);
   });
