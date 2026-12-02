@@ -1,5 +1,7 @@
 {
-  "app": { "title": "Family Clock" },
+  "app": {
+    "title": "Family Clock"
+  },
   "common": {
     "loading": "Loading…",
     "save": "Save",
@@ -13,7 +15,11 @@
     "error": "Something went wrong. Please try again.",
     "saved": "Saved"
   },
-  "tabs": { "list": "List", "map": "Map", "clock": "Clock" },
+  "tabs": {
+    "list": "List",
+    "map": "Map",
+    "clock": "Clock"
+  },
   "auth": {
     "tagline": "Where is our family right now?",
     "signIn": "Sign in with Google",
@@ -38,7 +44,12 @@
     "updated": "Updated {{time}}",
     "justNow": "just now"
   },
-  "slots": { "home": "Home", "work": "At work", "travel": "On the way", "lost": "Lost?" },
+  "slots": {
+    "home": "Home",
+    "work": "At work",
+    "travel": "On the way",
+    "lost": "Lost?"
+  },
   "members": {
     "title": "Family",
     "invite": "Invite",
@@ -78,7 +89,8 @@
     "radius": "Radius: {{m}} m",
     "needLocation": "Pick the place on the map or find its address",
     "invalidName": "Enter a name (up to 40 letters)",
-    "removeConfirm": "Delete the place “{{name}}”?"
+    "removeConfirm": "Delete the place “{{name}}”?",
+    "found": "Found: {{address}}"
   },
   "map": {
     "searchPlaceholder": "Find by name",
@@ -87,7 +99,9 @@
     "noResults": "Nobody found",
     "tapToPick": "Tap the map to pick a place"
   },
-  "clock": { "title": "Family Clock" },
+  "clock": {
+    "title": "Family Clock"
+  },
   "invite": {
     "title": "Invite a family member",
     "nameLabel": "What is their name?",
@@ -133,6 +147,7 @@
     "remove": "Remove",
     "removeConfirm": "Remove access for {{email}}?",
     "adminLabel": "Admin",
-    "invalidEmail": "Invalid email address"
+    "invalidEmail": "Invalid email address",
+    "emailLabel": "Gmail address"
   }
 }

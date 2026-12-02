@@ -1,7 +1,9 @@
 import { Navigate, Route, Routes } from 'react-router';
 import { AuthGate } from '../features/auth/AuthGate';
 import { FamilyDataProvider } from '../features/data/FamilyData';
+import { ViewersPage } from '../features/admin/ViewersPage';
 import { ListView } from '../features/members/ListView';
+import { PlacesPage } from '../features/places/PlacesPage';
 import { SettingsPage } from '../features/settings/SettingsPage';
 import { Shell } from './Shell';
 
@@ -18,6 +20,8 @@ export function AppRoutes() {
         }
       >
         <Route path="/list" element={<ListView />} />
+        <Route path="/places" element={<PlacesPage />} />
+        <Route path="/admin" element={<ViewersPage />} />
         <Route path="/settings" element={<SettingsPage />} />
         <Route path="*" element={<Navigate to="/list" replace />} />
       </Route>
