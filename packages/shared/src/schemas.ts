@@ -1,0 +1,58 @@
+import { z } from 'zod';
+
+const lat = z.number().min(-90).max(90);
+const lng = z.number().min(-180).max(180);
+/** Form fields send '' for "not set". */
+const blankToUndefined = z.literal('').transform(() => undefined);
+const imageDataUrl = z.string().startsWith('data:image/').max(140_000);
+
+export const ownTracksLocationSchema = z.looseObject({
+  _type: z.literal('location'),
+  lat,
+  lon: lng,
+  tst: z.number().int().positive(),
+  acc: z.number().nonnegative().optional(),
+  batt: z.number().min(0).max(100).optional(),
+});
+
+/** Any OwnTracks message: a strictly validated location, or any other `_type` passed through. */
+export const ownTracksMessageSchema = z.union([
+  ownTracksLocationSchema,
+  z.looseObject({ _type: z.string().refine((t) => t !== 'location') }),
+]);
+
+export const addressSchema = z.object({ address: z.string().trim().max(200), lat, lng });
+
+export const emailSchema = z.string().trim().toLowerCase().pipe(z.email());
+
+export const memberEditSchema = z.object({
+  name: z.string().trim().min(1).max(60),
+  email: emailSchema.optional().or(blankToUndefined),
+  phone: z
+    .string()
+    .trim()
+    .regex(/^\+?[0-9 ()-]{6,20}$/)
+    .optional()
+    .or(blankToUndefined),
+  avatar: imageDataUrl.optional(),
+  home: addressSchema.optional(),
+  work: addressSchema.optional(),
+});
+export type MemberEdit = z.infer<typeof memberEditSchema>;
+
+export const placeInputSchema = z.object({
+  name: z.string().trim().min(1).max(40),
+  icon: z.string().min(1).max(8),
+  photo: imageDataUrl.optional(),
+  lat,
+  lng,
+  radiusM: z.number().min(30).max(5000),
+});
+export type PlaceInput = z.infer<typeof placeInputSchema>;
+
+export const inviteRespondSchema = z.object({
+  memberId: z.string().min(1).max(64),
+  token: z.string().length(43),
+  action: z.enum(['info', 'accept', 'decline', 'revoke']),
+});
+export type InviteRespondRequest = z.infer<typeof inviteRespondSchema>;
