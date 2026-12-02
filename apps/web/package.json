@@ -9,6 +9,7 @@
   },
   "dependencies": {
     "@family-clock/shared": "*",
+    "@fontsource/cormorant-garamond": "^5.3.0",
     "@vis.gl/react-google-maps": "^1.10.2",
     "firebase": "^13.4.0",
     "i18next": "^27.2.10",
