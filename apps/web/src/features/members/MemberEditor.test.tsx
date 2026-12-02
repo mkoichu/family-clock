@@ -10,6 +10,9 @@ vi.mock('../data/repos', () => ({ membersRepo: { update, remove } }));
 const geocode = vi.fn(async (address: string) => ({ address, lat: 32, lng: 34 }));
 vi.mock('../map/geocoder', () => ({ useGeocoder: () => geocode }));
 
+vi.mock('../invite/InviteDialog', () => ({
+  InviteDialog: ({ member }: { member: { name: string } }) => <div>invite dialog for {member.name}</div>,
+}));
 const { MemberEditor } = await import('./MemberEditor');
 
 const anya: Member = { id: 'a', name: 'Аня', status: 'active', phone: '+972 50 000 0000' };
@@ -86,5 +89,13 @@ describe('MemberEditor', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Да' }));
     expect(remove).toHaveBeenCalledWith('a');
     expect(onClose).toHaveBeenCalled();
+  });
+});
+
+describe('MemberEditor re-invite', () => {
+  it('"Send the invitation again" opens the invite dialog for this member', async () => {
+    render(<MemberEditor member={anya} onClose={onClose} />);
+    await userEvent.click(screen.getByRole('button', { name: /Отправить приглашение снова/ }));
+    expect(screen.getByText('invite dialog for Аня')).toBeInTheDocument();
   });
 });

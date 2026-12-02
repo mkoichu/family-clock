@@ -7,6 +7,9 @@ import { fresh, renderWithFamily } from '../../test/renderWithFamily';
 vi.mock('./MemberEditor', () => ({
   MemberEditor: ({ member }: { member: Member }) => <div role="dialog">editing {member.name}</div>,
 }));
+vi.mock('../invite/InviteDialog', () => ({
+  InviteDialog: ({ member }: { member?: Member }) => <div role="dialog">invite {member?.name ?? 'new'}</div>,
+}));
 const { ListView } = await import('./ListView');
 
 const beach: Place = { id: 'b', name: 'Пляж', icon: '🏖️', lat: 32.05, lng: 34.75, radiusM: 500 };
@@ -86,5 +89,13 @@ describe('ListView', () => {
     renderWithFamily(<ListView />, { members: [anya] });
     await userEvent.click(row('Аня'));
     expect(screen.getByRole('dialog')).toHaveTextContent('editing Аня');
+  });
+});
+
+describe('ListView invite', () => {
+  it('the Invite button opens the invite dialog', async () => {
+    renderWithFamily(<ListView />);
+    await userEvent.click(screen.getByRole('button', { name: /Пригласить/ }));
+    expect(screen.getByRole('dialog')).toHaveTextContent('invite new');
   });
 });

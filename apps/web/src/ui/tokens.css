@@ -642,3 +642,69 @@ hr {
   font-weight: 700;
   fill: #fff;
 }
+
+/* Invite & join */
+.list-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+.list-header h2 {
+  margin: 0;
+}
+.share {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.share-link {
+  width: 100%;
+  min-height: var(--tap);
+  padding: 0 12px;
+  border: 2px dashed var(--color-gold-dark);
+  border-radius: 12px;
+  background: #fffdf7;
+  font-size: 16px;
+}
+.share-buttons {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: 12px;
+}
+a.big-button {
+  text-decoration: none;
+}
+.big-button.whatsapp {
+  background: linear-gradient(180deg, #2f9e57, #1f7a40);
+}
+.join-page {
+  max-width: 640px;
+  margin: 0 auto;
+  padding: 24px 16px 48px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 16px;
+  text-align: center;
+}
+.join-page .card {
+  width: 100%;
+  text-align: start;
+}
+.join-steps {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  padding-inline-start: 1.4em;
+  font-size: var(--text-lg);
+}
+.join-steps .button-row {
+  margin-top: 10px;
+}
+.lang-toggle .big-button {
+  min-height: 48px;
+  font-size: var(--text-base);
+  box-shadow: none;
+}

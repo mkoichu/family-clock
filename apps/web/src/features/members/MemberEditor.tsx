@@ -6,6 +6,7 @@ import { BigButton } from '../../ui/BigButton';
 import { ConfirmButton } from '../../ui/ConfirmButton';
 import { Dialog } from '../../ui/Dialog';
 import { membersRepo } from '../data/repos';
+import { InviteDialog } from '../invite/InviteDialog';
 import { useGeocoder } from '../map/geocoder';
 import { resizeAvatar } from './resizeAvatar';
 
@@ -27,6 +28,7 @@ export function MemberEditor({ member, onClose }: { member: Member; onClose(): v
   const [work, setWork] = useState(member.work?.address ?? '');
   const [errors, setErrors] = useState<Partial<Record<Field, string>>>({});
   const [saving, setSaving] = useState(false);
+  const [inviting, setInviting] = useState(false);
 
   /** Keeps known coordinates when the text is unchanged; otherwise geocodes. */
   async function resolveAddress(text: string, known?: Address): Promise<Address | undefined | null> {
@@ -95,6 +97,8 @@ export function MemberEditor({ member, onClose }: { member: Member; onClose(): v
     </div>
   );
 
+  if (inviting) return <InviteDialog member={member} onClose={() => setInviting(false)} />;
+
   return (
     <Dialog title={member.name} onClose={onClose}>
       <form onSubmit={(e) => void save(e)} noValidate>
@@ -132,6 +136,12 @@ export function MemberEditor({ member, onClose }: { member: Member; onClose(): v
           </BigButton>
         </div>
       </form>
+      <hr />
+      <div className="button-row">
+        <BigButton variant="secondary" icon="✉️" onClick={() => setInviting(true)}>
+          {t('members.resendInvite')}
+        </BigButton>
+      </div>
       <hr />
       <ConfirmButton
         label={t('members.remove')}

@@ -1,0 +1,90 @@
+import { render, screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { MemoryRouter, Route, Routes } from 'react-router';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import '../../i18n';
+
+const respond = vi.fn();
+vi.mock('../data/repos', () => ({ invitesApi: { respond } }));
+const { JoinPage } = await import('./JoinPage');
+
+const TOKEN = 'T'.repeat(43);
+const renderJoin = (hash = `#t=${TOKEN}`) =>
+  render(
+    <MemoryRouter initialEntries={[`/join/m1${hash}`]}>
+      <Routes>
+        <Route path="/join/:memberId" element={<JoinPage />} />
+      </Routes>
+    </MemoryRouter>,
+  );
+
+beforeEach(() => {
+  respond.mockReset();
+  localStorage.setItem('lang', 'ru');
+});
+afterEach(() => vi.unstubAllGlobals());
+
+describe('JoinPage', () => {
+  it('a bad token shows the invalid-link message and no action buttons', async () => {
+    respond.mockRejectedValue(Object.assign(new Error('x'), { code: 'functions/permission-denied' }));
+    renderJoin();
+    expect(await screen.findByText('Ссылка недействительна')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /Присоединиться|Прекратить/ })).toBeNull();
+  });
+
+  it('a link without a token is invalid without calling the server', async () => {
+    renderJoin('');
+    expect(await screen.findByText('Ссылка недействительна')).toBeInTheDocument();
+    expect(respond).not.toHaveBeenCalled();
+  });
+
+  it('invited: asks for info, then Join accepts and shows the OwnTracks steps', async () => {
+    respond
+      .mockResolvedValueOnce({ name: 'Аня', status: 'invited' })
+      .mockResolvedValueOnce({ name: 'Аня', status: 'active' });
+    renderJoin();
+    expect(await screen.findByText('Здравствуйте, Аня!')).toBeInTheDocument();
+    expect(respond).toHaveBeenCalledWith({ memberId: 'm1', token: TOKEN, action: 'info' });
+    await userEvent.click(screen.getByRole('button', { name: /Присоединиться/ }));
+    expect(respond).toHaveBeenLastCalledWith({ memberId: 'm1', token: TOKEN, action: 'accept' });
+    expect(await screen.findByRole('link', { name: /Подключить/ })).toHaveAttribute(
+      'href',
+      expect.stringMatching(/^owntracks:\/\/\/config\?inline=/),
+    );
+  });
+
+  it('invited: No thanks declines', async () => {
+    respond
+      .mockResolvedValueOnce({ name: 'Аня', status: 'invited' })
+      .mockResolvedValueOnce({ name: 'Аня', status: 'declined' });
+    renderJoin();
+    await userEvent.click(await screen.findByRole('button', { name: /Нет, спасибо/ }));
+    expect(respond).toHaveBeenLastCalledWith({ memberId: 'm1', token: TOKEN, action: 'decline' });
+    expect(await screen.findByText('Вы отказались')).toBeInTheDocument();
+  });
+
+  it('active: stop sharing requires confirmation and then revokes', async () => {
+    respond
+      .mockResolvedValueOnce({ name: 'Аня', status: 'active' })
+      .mockResolvedValueOnce({ name: 'Аня', status: 'revoked' });
+    renderJoin();
+    await userEvent.click(await screen.findByRole('button', { name: /Прекратить отслеживание/ }));
+    expect(respond).toHaveBeenCalledTimes(1);
+    await userEvent.click(screen.getByRole('button', { name: 'Да' }));
+    expect(respond).toHaveBeenLastCalledWith({ memberId: 'm1', token: TOKEN, action: 'revoke' });
+    expect(await screen.findByText('Отслеживание прекращено')).toBeInTheDocument();
+  });
+
+  it('an iPhone highlights the App Store link', async () => {
+    vi.stubGlobal('navigator', {
+      ...navigator,
+      userAgent: 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X)',
+    });
+    respond.mockResolvedValue({ name: 'Аня', status: 'active' });
+    renderJoin();
+    const appStore = await screen.findByRole('link', { name: /App Store/ });
+    expect(appStore).toHaveClass('primary');
+    expect(appStore).toHaveAttribute('href', 'https://apps.apple.com/app/owntracks/id692424691');
+    expect(screen.queryByRole('link', { name: /Google Play/ })).toBeNull();
+  });
+});
