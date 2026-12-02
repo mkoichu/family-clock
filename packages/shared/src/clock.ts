@@ -4,6 +4,7 @@ import type { Location, Member, Place } from './types';
 
 export type ClockSlot = { kind: 'home' | 'work' | 'travel' | 'lost' } | { kind: 'place'; placeId: string };
 
+export const MAX_MEMBERS = 30;
 export const STALE_MS = 30 * 60 * 1000;
 export const HOME_WORK_RADIUS_M = 150;
 

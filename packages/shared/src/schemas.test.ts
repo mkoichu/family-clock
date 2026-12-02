@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  createInviteSchema,
   emailSchema,
   inviteRespondSchema,
   memberEditSchema,
@@ -109,5 +110,16 @@ describe('inviteRespondSchema', () => {
   it('rejects wrong token length and unknown action', () => {
     expect(inviteRespondSchema.safeParse({ memberId: 'm1', token: 'short', action: 'accept' }).success).toBe(false);
     expect(inviteRespondSchema.safeParse({ memberId: 'm1', token, action: 'hack' }).success).toBe(false);
+  });
+});
+
+describe('createInviteSchema', () => {
+  it('accepts a trimmed name or a memberId', () => {
+    expect(createInviteSchema.parse({ name: ' Аня ' })).toEqual({ name: 'Аня' });
+    expect(createInviteSchema.parse({ memberId: 'm1' })).toEqual({ memberId: 'm1' });
+  });
+  it('rejects empty name and missing fields', () => {
+    expect(createInviteSchema.safeParse({ name: ' ' }).success).toBe(false);
+    expect(createInviteSchema.safeParse({}).success).toBe(false);
   });
 });

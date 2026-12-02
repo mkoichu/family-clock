@@ -56,3 +56,9 @@ export const inviteRespondSchema = z.object({
   action: z.enum(['info', 'accept', 'decline', 'revoke']),
 });
 export type InviteRespondRequest = z.infer<typeof inviteRespondSchema>;
+
+export const createInviteSchema = z.union([
+  z.object({ name: z.string().trim().min(1).max(60) }),
+  z.object({ memberId: z.string().min(1).max(64) }),
+]);
+export type CreateInviteRequest = z.infer<typeof createInviteSchema>;
