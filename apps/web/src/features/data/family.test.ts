@@ -29,4 +29,10 @@ describe('buildFamily', () => {
     expect(buildFamily([m('1', 'A')], { '1': loc }, [], NOW)[0]!.stale).toBe(false);
     expect(buildFamily([m('1', 'A')], { '1': loc }, [], NOW + 31 * 60_000)[0]!.stale).toBe(true);
   });
+
+  it("attaches each member's current place info from the live store", () => {
+    const info = { lat: 32, lng: 34.8, city: 'Тель-Авив', at: NOW };
+    const [entry] = buildFamily([m('1', 'Аня')], {}, [], NOW, { '1': info });
+    expect(entry!.member.placeInfo).toEqual(info);
+  });
 });

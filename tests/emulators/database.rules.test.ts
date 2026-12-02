@@ -30,6 +30,7 @@ beforeEach(async () => {
       .ref()
       .set({
         locations: { m1: { lat: 32, lng: 34, tst: 1 } },
+        placeInfo: { m1: { lat: 32, lng: 34, city: 'Тель-Авив', at: 1 } },
         viewerMirror: { 'lkoichu@gmail,com': true },
       });
   });
@@ -65,5 +66,19 @@ describe('viewerMirror', () => {
   it('is not readable or writable by clients', async () => {
     await assertFails(as(ADMIN).ref('viewerMirror').get());
     await assertFails(as(GRANDMA).ref('viewerMirror/x').set(true));
+  });
+});
+
+describe('placeInfo', () => {
+  it('viewers read it; strangers and signed-out users cannot', async () => {
+    await assertSucceeds(as(GRANDMA).ref('placeInfo').get());
+    await assertSucceeds(as(ADMIN).ref('placeInfo').get());
+    await assertFails(as('stranger@gmail.com').ref('placeInfo').get());
+    await assertFails(env.unauthenticatedContext().database().ref('placeInfo').get());
+  });
+
+  it('no client can write it', async () => {
+    await assertFails(as(ADMIN).ref('placeInfo/m1').set({ lat: 0, lng: 0, at: 2 }));
+    await assertFails(as(GRANDMA).ref('placeInfo/m1').remove());
   });
 });

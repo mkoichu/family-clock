@@ -8,6 +8,7 @@ import { Dialog } from '../../ui/Dialog';
 import { membersRepo } from '../data/repos';
 import { InviteDialog } from '../invite/InviteDialog';
 import { useGeocoder } from '../map/geocoder';
+import { MEMBER_COLORS, memberColor } from './colors';
 import { resizeAvatar } from './resizeAvatar';
 
 type Field = 'name' | 'email' | 'phone' | 'home' | 'work' | 'avatar' | 'form';
@@ -24,6 +25,7 @@ export function MemberEditor({ member, onClose }: { member: Member; onClose(): v
   const [email, setEmail] = useState(member.email ?? '');
   const [phone, setPhone] = useState(member.phone ?? '');
   const [avatar, setAvatar] = useState(member.avatar);
+  const [color, setColor] = useState(member.color);
   const [home, setHome] = useState(member.home?.address ?? '');
   const [work, setWork] = useState(member.work?.address ?? '');
   const [errors, setErrors] = useState<Partial<Record<Field, string>>>({});
@@ -53,6 +55,7 @@ export function MemberEditor({ member, onClose }: { member: Member; onClose(): v
       email,
       phone,
       ...(avatar && { avatar }),
+      ...(color && { color }),
       ...(homeAddr && { home: homeAddr }),
       ...(workAddr && { work: workAddr }),
     });
@@ -103,7 +106,12 @@ export function MemberEditor({ member, onClose }: { member: Member; onClose(): v
     <Dialog title={member.name} onClose={onClose}>
       <form onSubmit={(e) => void save(e)} noValidate>
         <div className="field avatar-field">
-          <Avatar src={avatar} name={name || member.name} size={96} />
+          <Avatar
+            src={avatar}
+            name={name || member.name}
+            size={96}
+            color={memberColor({ id: member.id, color })}
+          />
           <label className="big-button secondary">
             <span aria-hidden="true">📷</span> {t('members.choosePhoto')}
             <input
@@ -122,6 +130,28 @@ export function MemberEditor({ member, onClose }: { member: Member; onClose(): v
           {err('avatar')}
         </div>
         {input('name', t('members.name'), name, setName)}
+        <fieldset className="field color-field">
+          <legend>{t('members.color')}</legend>
+          <div className="swatches">
+            {MEMBER_COLORS.map((c) => (
+              <label
+                key={c.hex}
+                className="swatch"
+                style={{ background: c.hex }}
+                title={t(`colors.${c.key}`)}
+              >
+                <input
+                  type="radio"
+                  name="member-color"
+                  className="visually-hidden"
+                  aria-label={t(`colors.${c.key}`)}
+                  checked={memberColor({ id: member.id, color }) === c.hex}
+                  onChange={() => setColor(c.hex)}
+                />
+              </label>
+            ))}
+          </div>
+        </fieldset>
         {input('phone', t('members.phone'), phone, setPhone, 'tel')}
         {input('email', t('members.email'), email, setEmail, 'email')}
         {input('home', `🏠 ${t('members.home')}`, home, setHome)}
@@ -138,9 +168,19 @@ export function MemberEditor({ member, onClose }: { member: Member; onClose(): v
       </form>
       <hr />
       <div className="button-row">
-        <BigButton variant="secondary" icon="✉️" onClick={() => setInviting(true)}>
-          {t('members.resendInvite')}
-        </BigButton>
+        {member.status === 'active' ? (
+          // The link holds the phone's password: a new one disconnects OwnTracks until reconnected.
+          <ConfirmButton
+            icon="✉️"
+            label={t('members.resendInvite')}
+            question={t('members.resendWarning', { name: member.name })}
+            onConfirm={() => setInviting(true)}
+          />
+        ) : (
+          <BigButton variant="secondary" icon="✉️" onClick={() => setInviting(true)}>
+            {t('members.resendInvite')}
+          </BigButton>
+        )}
       </div>
       <hr />
       <ConfirmButton

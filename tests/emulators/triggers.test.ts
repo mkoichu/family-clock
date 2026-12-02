@@ -15,16 +15,18 @@ describe('syncViewerMirror', () => {
 });
 
 describe('cleanupDeletedMember', () => {
-  it('deletes the secret and location of a deleted member', async () => {
+  it('deletes the secret, location and place info of a deleted member', async () => {
     await adminDb.doc('members/m1').set({ name: 'A', status: 'active' });
     await adminDb.doc('memberSecrets/m1').set({ tokenHash: 'x' });
     await adminRtdb.ref('locations/m1').set({ lat: 1, lng: 2, tst: 3 });
+    await adminRtdb.ref('placeInfo/m1').set({ lat: 1, lng: 2, city: 'X', at: 3 });
     await adminDb.doc('members/m1').delete();
     expect(
       await eventually(
         async () =>
           !(await adminDb.doc('memberSecrets/m1').get()).exists &&
-          !(await adminRtdb.ref('locations/m1').get()).exists(),
+          !(await adminRtdb.ref('locations/m1').get()).exists() &&
+          !(await adminRtdb.ref('placeInfo/m1').get()).exists(),
       ),
     ).toBe(true);
   });

@@ -625,7 +625,7 @@ hr {
 }
 .slot-text {
   font-family: var(--font-display);
-  font-size: 30px;
+  font-size: 26px;
   font-weight: 700;
   fill: var(--color-navy);
 }
@@ -733,4 +733,47 @@ a.big-button {
   opacity: 0.8;
   font-size: var(--text-base);
   margin: 8px 0 0;
+}
+.color-field {
+  border: none;
+  padding: 0;
+}
+.color-field legend {
+  font-weight: 700;
+  margin-bottom: 8px;
+}
+.swatches {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+.swatch {
+  width: var(--tap);
+  height: var(--tap);
+  border-radius: 50%;
+  border: 3px solid #fff;
+  box-shadow: 0 0 0 2px rgb(27 42 74 / 0.25);
+  cursor: pointer;
+}
+.swatch:has(input:checked) {
+  box-shadow:
+    0 0 0 3px var(--color-gold),
+    0 0 0 6px var(--color-navy);
+}
+.swatch:has(input:focus-visible) {
+  outline: 3px solid var(--color-gold);
+  outline-offset: 4px;
+}
+.slot-text.secondary {
+  font-family: inherit;
+  font-size: 24px;
+  font-weight: 600;
+  fill: var(--color-ink);
+}
+.clock-hand.stale {
+  opacity: 0.55;
+}
+.clock-hand:hover .hand-head > g,
+.clock-hand:focus-visible .hand-head > g {
+  filter: brightness(1.15);
 }

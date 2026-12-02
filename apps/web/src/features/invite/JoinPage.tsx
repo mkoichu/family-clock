@@ -183,6 +183,12 @@ function ActiveSteps({
               )}
             </div>
           </li>
+          {os !== 'ios' && (
+            // OwnTracks for Android (2.6+) refuses owntracks:// configuration links until this is on.
+            <li>
+              <strong>{t('join.stepAndroidSetup')}</strong>
+            </li>
+          )}
           <li>
             <strong>{t('join.step2')}</strong>
             <div className="button-row">

@@ -24,5 +24,8 @@ export const cleanupDeletedMember = onDocumentDeleted('members/{id}', async (eve
     tx.delete(db.doc(`memberSecrets/${id}`));
     return true;
   });
-  if (gone) await rtdb().ref(`locations/${id}`).remove();
+  if (gone)
+    await rtdb()
+      .ref()
+      .update({ [`locations/${id}`]: null, [`placeInfo/${id}`]: null });
 });

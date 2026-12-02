@@ -75,6 +75,9 @@ export const respondInvite = onCall(opts, async (req) => {
     return { name, status: t.to };
   });
 
-  if (action === 'revoke') await rtdb().ref(`locations/${memberId}`).remove();
+  if (action === 'revoke')
+    await rtdb()
+      .ref()
+      .update({ [`locations/${memberId}`]: null, [`placeInfo/${memberId}`]: null });
   return result;
 });

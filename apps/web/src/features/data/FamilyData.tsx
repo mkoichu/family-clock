@@ -4,6 +4,7 @@ import {
   type Member,
   type MemberStatus,
   type Place,
+  type PlaceInfo,
 } from '@family-clock/shared';
 import { createContext, useContext, useMemo, type ReactNode } from 'react';
 import { useNow } from '../../lib/useNow';
@@ -28,6 +29,8 @@ interface FamilyData {
   members: Member[];
   places: Place[];
   locations: Record<string, Location>;
+  /** Current reverse-geocoded place per member (RTDB, overwritten; no history). */
+  placeInfo?: Record<string, PlaceInfo>;
   loading: boolean;
 }
 
@@ -38,14 +41,16 @@ export function FamilyDataProvider({ children }: { children: ReactNode }) {
   const members = useCollection('members', parseMember);
   const places = useCollection('places', parsePlace);
   const locations = useRtdbValue<Record<string, Location>>('locations');
+  const placeInfo = useRtdbValue<Record<string, PlaceInfo>>('placeInfo');
   const value = useMemo(
     () => ({
       members: members.data,
       places: places.data,
       locations: locations ?? {},
+      placeInfo: placeInfo ?? {},
       loading: members.loading || places.loading,
     }),
-    [members.data, members.loading, places.data, places.loading, locations],
+    [members.data, members.loading, places.data, places.loading, locations, placeInfo],
   );
   return <FamilyDataContext.Provider value={value}>{children}</FamilyDataContext.Provider>;
 }
@@ -56,12 +61,12 @@ export function useFamilyData(): FamilyData {
   return ctx;
 }
 
-export function useFamily(): { entries: FamilyEntry[]; places: Place[]; loading: boolean } {
-  const { members, places, locations, loading } = useFamilyData();
+export function useFamily(): { entries: FamilyEntry[]; places: Place[]; loading: boolean; now: number } {
+  const { members, places, locations, placeInfo, loading } = useFamilyData();
   const now = useNow(60_000);
   const entries = useMemo(
-    () => buildFamily(members, locations, places, now),
-    [members, locations, places, now],
+    () => buildFamily(members, locations, places, now, placeInfo),
+    [members, locations, places, now, placeInfo],
   );
-  return { entries, places, loading };
+  return { entries, places, loading, now };
 }

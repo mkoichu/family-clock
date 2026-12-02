@@ -46,7 +46,15 @@ describe('membersRepo.update', () => {
         fn: 'updateDoc',
         args: [
           { path: 'members/m1' },
-          { name: 'Аня', email: 'a@b.com', phone: DELETE, avatar: DELETE, home: DELETE, work: DELETE },
+          {
+            name: 'Аня',
+            email: 'a@b.com',
+            phone: DELETE,
+            avatar: DELETE,
+            color: DELETE,
+            home: DELETE,
+            work: DELETE,
+          },
         ],
       },
     ]);

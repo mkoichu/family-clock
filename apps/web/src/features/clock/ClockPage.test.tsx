@@ -25,21 +25,20 @@ describe('ClockPage', () => {
     expect(angleOf('Аня')).toBe(0);
   });
 
-  it('a member inside a deleted place points at "on the way"', () => {
-    // Dial without the beach: home, work, travel, lost → travel at 180°.
-    renderWithFamily(<ClockPage />, { members: [anya], places: [], locations: { a: fresh(32.05, 34.75) } });
-    expect(angleOf('Аня')).toBe(180);
+  it('has no "Lost" or "On the way" on the dial', () => {
+    renderWithFamily(<ClockPage />, { members: [anya], places: [beach], locations: { a: fresh(31, 34) } });
+    expect(screen.queryByText('Потерялся?')).toBeNull();
+    expect(screen.queryByText('В пути')).toBeNull();
   });
 
-  it('a member without a location points at "Lost?"', () => {
-    renderWithFamily(<ClockPage />, { members: [anya], places: [beach] });
-    // Dial: home, work, beach, travel, lost → lost at 288°.
-    expect(angleOf('Аня')).toBe(288);
+  it('a member somewhere unknown gets a "Somewhere" slot, not "Lost"', () => {
+    renderWithFamily(<ClockPage />, { members: [anya], places: [], locations: { a: fresh(32.5, 35) } });
+    expect(screen.getAllByText('Где-то').length).toBeGreaterThan(0);
   });
 
   it('has a text summary for screen readers', () => {
     renderWithFamily(<ClockPage />, { members: [anya], locations: { a: fresh(31, 34) } });
-    expect(screen.getByText('Аня — Дома')).toBeInTheDocument();
+    expect(screen.getByText('Аня — Дома', { selector: 'li' })).toBeInTheDocument();
   });
 
   it('leaves no timers behind after unmount', () => {

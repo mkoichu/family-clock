@@ -1,49 +1,67 @@
-import type { ClockSlot } from '@family-clock/shared';
-import { render, screen } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 import '../../i18n';
-import { ClockFace, slotKey } from './ClockFace';
+import { ClockFace } from './ClockFace';
+import type { ClockHand, DialSlot } from './model';
 
-const dial: ClockSlot[] = [
-  { kind: 'home' },
-  { kind: 'work' },
-  { kind: 'place', placeId: 'a' },
-  { kind: 'place', placeId: 'b' },
-  { kind: 'travel' },
-  { kind: 'lost' },
+const dial: DialSlot[] = [
+  { key: 'home', icon: '🏠', lines: ['Дома'], title: 'Дома' },
+  { key: 'work', icon: '💼', lines: ['На работе'], title: 'На работе' },
+  {
+    key: 'at:IT|Италия, Рим|Колизей',
+    icon: '✈️',
+    lines: ['Италия, Рим', 'Колизей и Римский форум'],
+    title: 'Италия, Рим · Колизей и Римский форум',
+  },
 ];
-const labels = Object.fromEntries(dial.map((s, i) => [slotKey(s), { icon: '⭐', text: `Slot ${i}` }]));
+const hand = (id: string, name: string, extra: Partial<ClockHand> = {}): ClockHand => ({
+  id,
+  name,
+  color: '#7a1f2b',
+  angle: 0,
+  length: 200,
+  stale: false,
+  title: `${name} — Дома`,
+  ...extra,
+});
 
 describe('ClockFace', () => {
-  it('renders a rim label for every dial slot (6 for 2 places)', () => {
-    render(<ClockFace dial={dial} labels={labels} hands={[]} onSelect={() => {}} />);
-    for (let i = 0; i < 6; i++) expect(screen.getByText(`Slot ${i}`)).toBeInTheDocument();
+  it('shows every slot with its lines, shortened, and the full text as a tooltip', () => {
+    const { container } = render(<ClockFace dial={dial} hands={[]} onSelect={() => {}} />);
+    expect(screen.getByText('Италия, Рим')).toBeInTheDocument();
+    expect(screen.getByText(/^Колизей и Ри.*…$/)).toBeInTheDocument();
+    const titles = [...container.querySelectorAll('.clock-slot > title')].map((t) => t.textContent);
+    expect(titles).toContain('Италия, Рим · Колизей и Римский форум');
   });
 
-  it('rotates a hand to its angle', () => {
+  it('a hand shows the first name, the full name and place as a tooltip, in its color', () => {
     render(
-      <ClockFace
-        dial={dial}
-        labels={labels}
-        hands={[{ id: 'm', name: 'Аня', angle: 60 }]}
-        onSelect={() => {}}
-      />,
+      <ClockFace dial={dial} hands={[hand('m', 'Александра Койху', { angle: 60 })]} onSelect={() => {}} />,
     );
-    const hand = screen.getByRole('button', { name: /Аня/ });
-    expect(hand.getAttribute('style')).toContain('rotate(60deg)');
+    const el = screen.getByRole('button', { name: /Александра Койху — Дома/ });
+    expect(el.getAttribute('style')).toContain('rotate(60deg)');
+    expect(el.querySelector('title')!.textContent).toBe('Александра Койху — Дома');
+    expect(el.querySelector('.hand-name')!.textContent).toBe('Александра');
+    expect(el.querySelector('circle')!.getAttribute('fill')).toBe('#7a1f2b');
+  });
+
+  it('a stale hand is faded', () => {
+    render(<ClockFace dial={dial} hands={[hand('m', 'Аня', { stale: true })]} onSelect={() => {}} />);
+    expect(screen.getByRole('button', { name: /Аня/ })).toHaveClass('stale');
+  });
+
+  it('hovering a hand brings it to the front', () => {
+    render(<ClockFace dial={dial} hands={[hand('a', 'Аня'), hand('b', 'Боря')]} onSelect={() => {}} />);
+    const names = () => screen.getAllByRole('button').map((b) => b.getAttribute('aria-label'));
+    expect(names()[1]).toMatch(/Боря/);
+    fireEvent.mouseEnter(screen.getByRole('button', { name: /Аня/ }));
+    expect(names()[1]).toMatch(/Аня/);
   });
 
   it('a hand is a keyboard-operable button that selects the member', async () => {
     const onSelect = vi.fn();
-    render(
-      <ClockFace
-        dial={dial}
-        labels={labels}
-        hands={[{ id: 'm', name: 'Аня', angle: 0 }]}
-        onSelect={onSelect}
-      />,
-    );
+    render(<ClockFace dial={dial} hands={[hand('m', 'Аня')]} onSelect={onSelect} />);
     screen.getByRole('button', { name: /Аня/ }).focus();
     await userEvent.keyboard('{Enter}');
     expect(onSelect).toHaveBeenCalledWith('m');

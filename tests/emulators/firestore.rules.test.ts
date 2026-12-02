@@ -111,6 +111,12 @@ describe('members', () => {
     );
   });
 
+  it('viewer can set a #rrggbb color, nothing else', async () => {
+    await assertSucceeds(updateDoc(doc(as(GRANDMA), 'members', 'm1'), { color: '#7a1f2b' }));
+    await assertFails(updateDoc(doc(as(GRANDMA), 'members', 'm1'), { color: 'red' }));
+    await assertFails(updateDoc(doc(as(GRANDMA), 'members', 'm1'), { color: '#7a1f2b; x' }));
+  });
+
   it('viewer cannot create members (functions only)', async () => {
     await assertFails(setDoc(doc(as(GRANDMA), 'members', 'm2'), { name: 'X', status: 'active' }));
   });

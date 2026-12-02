@@ -8,7 +8,8 @@ import {
 import { defineSecret } from 'firebase-functions/params';
 import { onValueWritten } from 'firebase-functions/database';
 import { logger } from 'firebase-functions';
-import { firestore } from './lib/admin';
+import { FieldValue } from 'firebase-admin/firestore';
+import { firestore, rtdb } from './lib/admin';
 
 // Keeps Geocoding/Places inside the free monthly quota: OwnTracks posts every 60 s.
 const MOVE_THRESHOLD_M = 150;
@@ -38,14 +39,22 @@ async function getJson(fetchFn: typeof fetch, url: string, init?: RequestInit): 
   return res.json();
 }
 
-async function fetchCity(loc: LatLng, key: string, fetchFn: typeof fetch): Promise<string | undefined> {
+type Area = Pick<PlaceInfo, 'city' | 'country' | 'countryCode'>;
+
+async function fetchArea(loc: LatLng, key: string, fetchFn: typeof fetch): Promise<Area> {
   const url =
     `https://maps.googleapis.com/maps/api/geocode/json?latlng=${loc.lat},${loc.lng}` +
-    `&result_type=locality&language=${LANGUAGE}&key=${key}`;
+    `&result_type=locality|country&language=${LANGUAGE}&key=${key}`;
   const data = (await getJson(fetchFn, url)) as {
-    results?: { address_components?: { long_name: string; types: string[] }[] }[];
+    results?: { address_components?: { long_name: string; short_name: string; types: string[] }[] }[];
   };
-  return data.results?.[0]?.address_components?.find((c) => c.types.includes('locality'))?.long_name;
+  const parts = (data.results ?? []).flatMap((r) => r.address_components ?? []);
+  const city = parts.find((c) => c.types.includes('locality'));
+  const country = parts.find((c) => c.types.includes('country'));
+  return {
+    ...(city && { city: city.long_name }),
+    ...(country && { country: country.long_name, countryCode: country.short_name }),
+  };
 }
 
 async function fetchNearby(
@@ -91,18 +100,62 @@ export async function fetchPlaceInfo(
   apiKey: string,
   fetchFn: typeof fetch = fetch,
 ): Promise<Omit<PlaceInfo, 'at'>> {
-  const [city, nearby] = await Promise.allSettled([
-    fetchCity(loc, apiKey, fetchFn),
+  const [area, nearby] = await Promise.allSettled([
+    fetchArea(loc, apiKey, fetchFn),
     fetchNearby(loc, apiKey, fetchFn),
   ]);
-  for (const r of [city, nearby]) if (r.status === 'rejected') logger.warn('enrichment failed', r.reason);
+  for (const r of [area, nearby]) if (r.status === 'rejected') logger.warn('enrichment failed', r.reason);
   return {
     lat: loc.lat,
     lng: loc.lng,
-    ...(city.status === 'fulfilled' && city.value && { city: city.value }),
+    ...(area.status === 'fulfilled' && area.value),
     ...(nearby.status === 'fulfilled' && nearby.value),
   };
 }
+
+export interface EnrichDeps {
+  /** null when the member no longer exists; `legacy`: old place info still on the member document. */
+  getMember(id: string): Promise<{ known: LatLng[]; legacy: boolean } | null>;
+  getPlaceInfo(id: string): Promise<PlaceInfo | undefined>;
+  setPlaceInfo(id: string, info: PlaceInfo): Promise<void>;
+  dropLegacyPlaceInfo(id: string): Promise<void>;
+  lookup(loc: LatLng): Promise<Omit<PlaceInfo, 'at'>>;
+}
+
+/**
+ * Keeps one current place info per member in RTDB (overwritten, never a history, and outside the
+ * Firestore backups). Older versions stored it on the member document; that copy is removed here.
+ */
+export async function enrichLocation(deps: EnrichDeps, id: string, loc: Location, nowMs: number) {
+  const member = await deps.getMember(id);
+  if (!member) return;
+  if (member.legacy) await deps.dropLegacyPlaceInfo(id);
+  if (!shouldEnrich(await deps.getPlaceInfo(id), loc, nowMs, member.known)) return;
+  const info = await deps.lookup(loc);
+  // Re-check: the member may have been removed during the lookup (cleanupDeletedMember already ran).
+  if (await deps.getMember(id)) await deps.setPlaceInfo(id, { ...info, at: nowMs });
+}
+
+const firebaseEnrichDeps = (key: string): EnrichDeps => ({
+  getMember: async (id) => {
+    const doc = await firestore().doc(`members/${id}`).get();
+    if (!doc.exists) return null;
+    const known = [doc.get('home'), doc.get('work')].filter(Boolean) as LatLng[];
+    return { known, legacy: doc.get('placeInfo') !== undefined };
+  },
+  getPlaceInfo: async (id) =>
+    ((await rtdb().ref(`placeInfo/${id}`).get()).val() as PlaceInfo | null) ?? undefined,
+  setPlaceInfo: async (id, info) => {
+    await rtdb().ref(`placeInfo/${id}`).set(info);
+  },
+  dropLegacyPlaceInfo: async (id) => {
+    await firestore()
+      .doc(`members/${id}`)
+      .update({ placeInfo: FieldValue.delete() })
+      .catch((e: unknown) => logger.warn('member gone', e));
+  },
+  lookup: (loc) => fetchPlaceInfo(loc, key),
+});
 
 export const onLocationWritten = onValueWritten(
   { ref: 'locations/{memberId}', secrets: [mapsServerKey], maxInstances: 2 },
@@ -110,15 +163,6 @@ export const onLocationWritten = onValueWritten(
     const loc = event.data.after.val() as Location | null;
     const key = mapsServerKey.value();
     if (!loc || !key || key === 'disabled') return; // 'disabled': emulator stub, see scripts/ensure-emulator-secrets.mjs
-    const ref = firestore().doc(`members/${event.params.memberId}`);
-    const member = await ref.get();
-    if (!member.exists) return;
-    const now = Date.now();
-    const known = [member.get('home'), member.get('work')].filter(Boolean) as LatLng[];
-    if (!shouldEnrich(member.get('placeInfo') as PlaceInfo | undefined, loc, now, known)) return;
-    const info = await fetchPlaceInfo(loc, key);
-    await ref
-      .update({ placeInfo: { ...info, at: now } })
-      .catch((e: unknown) => logger.warn('member gone', e));
+    await enrichLocation(firebaseEnrichDeps(key), event.params.memberId, loc, Date.now());
   },
 );

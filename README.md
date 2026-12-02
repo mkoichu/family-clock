@@ -44,8 +44,12 @@ A magical, grandparent-friendly PWA (Russian / English) that shows where family 
 Open the link you received and tap **Join** («Присоединиться»). Then:
 
 1. Install **OwnTracks** (the button opens the App Store or Google Play).
-2. Tap **Connect** («Подключить»). OwnTracks opens with everything filled in.
-3. When asked, allow location **"Always"**.
+2. **Android only, once:** open OwnTracks, go through the welcome screens, then
+   ☰ → Preferences → Remote Control → turn on **Allow external configuration** → ENABLE.
+   (OwnTracks for Android refuses setup links until this is on.)
+3. Tap **Connect** («Подключить»). OwnTracks shows the settings: tap **Apply** at the bottom
+   (older versions: ✓ at the top right).
+4. When asked, allow location **"Always"** / "Allow all the time".
 
 To stop sharing at any time, open the same link and tap **Stop sharing** («Прекратить отслеживание»).
 
@@ -56,6 +60,19 @@ To stop sharing at any time, open the same link and tap **Stop sharing** («Пр
 - **Who can open the app:** Settings (⚙️) → **Who can view**. Add or remove a Gmail address.
   The admin cannot be removed. The first time, add `mkoichu@gmail.com` and `lkoichu@gmail.com` there.
 - **Remove a family member:** tap them → "Remove from family". Their location and link stop working at once.
+- **Color:** tap a member → pick a color; it is used for their clock hand and map marker.
+- **"Send the invitation again"** for someone already sharing creates a new link and disconnects their
+  phone until they tap Connect again (the app asks first).
+
+### Data, privacy and backups
+
+- Only the **latest** position and place of each person is stored (Realtime Database, overwritten on
+  every update). There is no location history anywhere, including backups.
+- Firestore (family members, their links, special places, who can view) has **delete protection** and a
+  **daily backup kept 14 days**. Restore: `npx firebase firestore:backups:list --project prod`, then
+  `npx firebase firestore:databases:restore --backup <name> --database restored --project prod`.
+- App updates never touch the data, and phones report to `/api/owntracks` on the app's own address,
+  so updating the app keeps everyone connected.
 
 ### Deploy
 

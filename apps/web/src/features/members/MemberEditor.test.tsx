@@ -61,6 +61,14 @@ describe('MemberEditor', () => {
     expect(onClose).toHaveBeenCalled();
   });
 
+  it('picking a color saves it', async () => {
+    render(<MemberEditor member={anya} onClose={onClose} />);
+    await userEvent.click(screen.getByRole('radio', { name: 'Бордовый' }));
+    expect(screen.getByRole('radio', { name: 'Бордовый' })).toBeChecked();
+    await userEvent.click(screen.getByRole('button', { name: /Сохранить/ }));
+    expect(update).toHaveBeenCalledWith('a', expect.objectContaining({ color: '#7a1f2b' }));
+  });
+
   it('geocodes a typed home address on save', async () => {
     render(<MemberEditor member={anya} onClose={onClose} />);
     await setField(/Дом/, 'Herzl 1, Tel Aviv');
@@ -93,9 +101,18 @@ describe('MemberEditor', () => {
 });
 
 describe('MemberEditor re-invite', () => {
-  it('"Send the invitation again" opens the invite dialog for this member', async () => {
+  it('"Send the invitation again" opens the invite dialog for someone not sharing yet', async () => {
+    render(<MemberEditor member={{ ...anya, status: 'invited' }} onClose={onClose} />);
+    await userEvent.click(screen.getByRole('button', { name: /Отправить приглашение снова/ }));
+    expect(screen.getByText('invite dialog for Аня')).toBeInTheDocument();
+  });
+
+  it('for someone already sharing, warns that a new link disconnects their phone', async () => {
     render(<MemberEditor member={anya} onClose={onClose} />);
     await userEvent.click(screen.getByRole('button', { name: /Отправить приглашение снова/ }));
+    expect(screen.queryByText('invite dialog for Аня')).toBeNull();
+    expect(screen.getByText(/отключит телефон/)).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'Да' }));
     expect(screen.getByText('invite dialog for Аня')).toBeInTheDocument();
   });
 });

@@ -4,6 +4,15 @@ import react from '@vitejs/plugin-react';
 import { VitePWA } from 'vite-plugin-pwa';
 
 export default defineConfig({
+  server: {
+    // Same path as the Hosting rewrite, so phones in development post OwnTracks fixes to the emulator.
+    proxy: {
+      '/api/owntracks': {
+        target: 'http://127.0.0.1:5001',
+        rewrite: () => '/demo-family-clock/europe-west1/owntracks',
+      },
+    },
+  },
   plugins: [
     react(),
     VitePWA({

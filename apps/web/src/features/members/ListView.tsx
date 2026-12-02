@@ -1,3 +1,4 @@
+import { memberColor } from './colors';
 import type { Member } from '@family-clock/shared';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -44,7 +45,7 @@ export function ListView() {
             className="member-row card"
             onClick={() => setEditing(member)}
           >
-            <Avatar src={member.avatar} name={member.name} size={72} />
+            <Avatar src={member.avatar} name={member.name} size={72} color={memberColor(member)} />
             <span className="member-text">
               <strong className="member-name">{member.name}</strong>
               <span className="member-place">{line.text}</span>
@@ -70,7 +71,7 @@ export function ListView() {
               className="member-row card pending"
               onClick={() => setEditing(m)}
             >
-              <Avatar src={m.avatar} name={m.name} size={56} />
+              <Avatar src={m.avatar} name={m.name} size={56} color={memberColor(m)} />
               <span className="member-text">
                 <strong className="member-name">{m.name}</strong>
                 <span className="muted">{t(STATUS_KEY[m.status as keyof typeof STATUS_KEY])}</span>

@@ -1,29 +1,22 @@
-import type { ClockSlot } from '@family-clock/shared';
+import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-
-export const slotKey = (s: ClockSlot) => (s.kind === 'place' ? `place:${s.placeId}` : s.kind);
-
-export interface Hand {
-  id: string;
-  name: string;
-  avatar?: string | undefined;
-  angle: number;
-}
+import type { ClockHand, DialSlot } from './model';
 
 interface Props {
-  dial: ClockSlot[];
-  labels: Record<string, { icon: string; text: string }>;
-  hands: Hand[];
+  dial: DialSlot[];
+  hands: ClockHand[];
   onSelect(id: string): void;
 }
 
 const C = 500;
-const HAND_COLORS = ['#1b2a4a', '#7a1f2b', '#2f6b3a', '#5b3a8a', '#8a6d12', '#1f5f7a'];
 const polar = (deg: number, r: number) => {
   const a = (deg * Math.PI) / 180;
   return { x: C + r * Math.sin(a), y: C - r * Math.cos(a) };
 };
-const short = (s: string, n = 12) => (s.length > n ? `${s.slice(0, n - 1)}…` : s);
+const short = (s: string, n: number) => (s.length > n ? `${s.slice(0, n - 1)}…` : s);
+const firstName = (name: string) => short(name.trim().split(/\s+/)[0] ?? name, 10);
+/** Fewer slots leave more rim per label. */
+const lineChars = (slots: number) => (slots <= 4 ? 14 : slots <= 8 ? 12 : 10);
 const initials = (name: string) =>
   name
     .split(/\s+/)
@@ -33,9 +26,13 @@ const initials = (name: string) =>
     .join('');
 
 /** The family clock: brass rim, one labelled slot per place, one enchanted hand per family member. */
-export function ClockFace({ dial, labels, hands, onSelect }: Props) {
+export function ClockFace({ dial, hands, onSelect }: Props) {
   const { t } = useTranslation();
   const step = 360 / dial.length;
+  const chars = lineChars(dial.length);
+  // The hovered or focused hand is drawn last, so it sits on top of any hand it overlaps.
+  const [top, setTop] = useState<string | null>(null);
+  const ordered = top ? [...hands.filter((h) => h.id !== top), ...hands.filter((h) => h.id === top)] : hands;
   return (
     <svg className="clock-face" viewBox="0 0 1000 1000" role="img" aria-label={t('clock.title')}>
       <defs>
@@ -69,29 +66,27 @@ export function ClockFace({ dial, labels, hands, onSelect }: Props) {
 
       {dial.map((slot, i) => {
         const angle = i * step;
-        const label = labels[slotKey(slot)] ?? { icon: '✦', text: '' };
-        const pos = polar(angle, 368); // icon stacked above its label at one point on the rim
+        const pos = polar(angle, 366);
         const sep = polar(angle + step / 2, 400);
+        const top0 = pos.y - (slot.lines.length > 1 ? 40 : 26);
         return (
-          <g key={slotKey(slot)} className="clock-slot">
-            <text
-              x={pos.x}
-              y={pos.y - 26}
-              className="slot-icon"
-              textAnchor="middle"
-              dominantBaseline="central"
-            >
-              {label.icon}
+          <g key={slot.key} className="clock-slot">
+            <title>{slot.title}</title>
+            <text x={pos.x} y={top0} className="slot-icon" textAnchor="middle" dominantBaseline="central">
+              {slot.icon}
             </text>
-            <text
-              x={pos.x}
-              y={pos.y + 26}
-              className="slot-text"
-              textAnchor="middle"
-              dominantBaseline="central"
-            >
-              {short(label.text)}
-            </text>
+            {slot.lines.map((line, l) => (
+              <text
+                key={l}
+                x={pos.x}
+                y={top0 + 46 + l * 28}
+                className={l === 0 ? 'slot-text' : 'slot-text secondary'}
+                textAnchor="middle"
+                dominantBaseline="central"
+              >
+                {short(line, chars)}
+              </text>
+            ))}
             <text x={sep.x} y={sep.y} className="slot-star" textAnchor="middle" dominantBaseline="central">
               ✦
             </text>
@@ -99,17 +94,20 @@ export function ClockFace({ dial, labels, hands, onSelect }: Props) {
         );
       })}
 
-      {hands.map((hand, i) => {
-        const len = 200 - (i % 3) * 35; // head + name tag stay inside the rim labels (r ≥ 330)
-        const color = HAND_COLORS[i % HAND_COLORS.length]!;
-        const tipY = C - len;
+      {ordered.map((hand) => {
+        const { color } = hand;
+        const tipY = C - hand.length;
+        const label = firstName(hand.name);
+        const tagW = Math.max(80, label.length * 17 + 28); // fits the name, so neighbours' tags overlap less
         return (
           <g
             key={hand.id}
-            className="clock-hand"
+            className={hand.stale ? 'clock-hand stale' : 'clock-hand'}
             role="button"
             tabIndex={0}
-            aria-label={hand.name}
+            aria-label={hand.title}
+            onMouseEnter={() => setTop(hand.id)}
+            onFocus={() => setTop(hand.id)}
             style={{ transform: `rotate(${hand.angle}deg)` }}
             onClick={() => onSelect(hand.id)}
             onKeyDown={(e) => {
@@ -119,6 +117,7 @@ export function ClockFace({ dial, labels, hands, onSelect }: Props) {
               }
             }}
           >
+            <title>{hand.title}</title>
             <path
               d={`M ${C - 12} ${C} L ${C - 4} ${tipY + 70} L ${C} ${tipY + 40} L ${C + 4} ${tipY + 70} L ${C + 12} ${C} Z`}
               fill={color}
@@ -147,9 +146,9 @@ export function ClockFace({ dial, labels, hands, onSelect }: Props) {
                     {initials(hand.name)}
                   </text>
                 )}
-                <rect x={-80} y={50} width={160} height={40} rx={20} fill={color} />
+                <rect x={-tagW / 2} y={50} width={tagW} height={40} rx={20} fill={color} />
                 <text className="hand-name" y={70} textAnchor="middle" dominantBaseline="central">
-                  {short(hand.name, 10)}
+                  {label}
                 </text>
               </g>
             </g>

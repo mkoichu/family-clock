@@ -32,8 +32,10 @@ service cloud.firestore {
       allow create: if false; // created by the createInvite function only
       allow update: if isViewer()
         && request.resource.data.diff(resource.data).affectedKeys()
-             .hasOnly(['name', 'email', 'phone', 'avatar', 'home', 'work'])
+             .hasOnly(['name', 'email', 'phone', 'avatar', 'color', 'home', 'work'])
         && isText(request.resource.data.name, 1, 60)
+        && optional(request.resource.data, 'color', request.resource.data.color is string
+             && request.resource.data.color.matches('^#[0-9a-fA-F]{6}$'))
         && optional(request.resource.data, 'avatar', isImage(request.resource.data.avatar));
     }
 

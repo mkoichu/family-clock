@@ -1,9 +1,16 @@
 import type { Location, PlaceInfo } from '@family-clock/shared';
 import { describe, expect, it } from 'vitest';
-import { fetchPlaceInfo, shouldEnrich } from './enrich';
+import { enrichLocation, fetchPlaceInfo, shouldEnrich, type EnrichDeps } from './enrich';
 
 const NOW = 1_800_000_000_000;
-const prev: PlaceInfo = { lat: 32, lng: 34.8, city: 'Тель-Авив', at: NOW - 60_000 };
+const prev: PlaceInfo = {
+  lat: 32,
+  lng: 34.8,
+  city: 'Тель-Авив',
+  country: 'Израиль',
+  countryCode: 'IL',
+  at: NOW - 60_000,
+};
 const at = (dLatMeters: number): Location => ({ lat: 32 + dLatMeters / 111_195, lng: 34.8, tst: NOW / 1000 });
 
 describe('shouldEnrich', () => {
@@ -33,8 +40,8 @@ const geocode = {
   results: [
     {
       address_components: [
-        { long_name: 'Тель-Авив', types: ['locality', 'political'] },
-        { long_name: 'Israel', types: ['country', 'political'] },
+        { long_name: 'Тель-Авив', short_name: 'Тель-Авив', types: ['locality', 'political'] },
+        { long_name: 'Израиль', short_name: 'IL', types: ['country', 'political'] },
       ],
     },
   ],
@@ -58,7 +65,23 @@ function stub(routes: { geocode?: () => Response; nearby?: () => Response; media
   return { fetchFn: fetchFn as typeof fetch, calls };
 }
 
+const TLV = { city: 'Тель-Авив', country: 'Израиль', countryCode: 'IL' };
+
 describe('fetchPlaceInfo', () => {
+  it('asks for locality or country, and keeps the country when there is no town', async () => {
+    const { fetchFn, calls } = stub({
+      geocode: () =>
+        json({
+          status: 'OK',
+          results: [{ address_components: [{ long_name: 'Италия', short_name: 'IT', types: ['country'] }] }],
+        }),
+    });
+    const info = await fetchPlaceInfo({ lat: 42, lng: 12 }, 'KEY', fetchFn);
+    expect(info).toMatchObject({ country: 'Италия', countryCode: 'IT' });
+    expect(info.city).toBeUndefined();
+    expect(calls.find((c) => c.includes('/geocode/'))).toContain('result_type=locality|country');
+  });
+
   const loc = { lat: 32.1, lng: 34.8 };
 
   it('extracts city, place name and photo uri', async () => {
@@ -67,6 +90,8 @@ describe('fetchPlaceInfo', () => {
       lat: 32.1,
       lng: 34.8,
       city: 'Тель-Авив',
+      country: 'Израиль',
+      countryCode: 'IL',
       placeName: 'Cafe Xoxo',
       photoUri: 'https://lh3.googleusercontent.com/p1',
     });
@@ -76,12 +101,12 @@ describe('fetchPlaceInfo', () => {
 
   it('a Places 500 still returns the city', async () => {
     const { fetchFn } = stub({ nearby: () => json({ error: 'boom' }, 500) });
-    expect(await fetchPlaceInfo(loc, 'KEY', fetchFn)).toEqual({ lat: 32.1, lng: 34.8, city: 'Тель-Авив' });
+    expect(await fetchPlaceInfo(loc, 'KEY', fetchFn)).toEqual({ lat: 32.1, lng: 34.8, ...TLV });
   });
 
   it('no nearby place leaves placeName and photoUri out', async () => {
     const { fetchFn } = stub({ nearby: () => json({}) });
-    expect(await fetchPlaceInfo(loc, 'KEY', fetchFn)).toEqual({ lat: 32.1, lng: 34.8, city: 'Тель-Авив' });
+    expect(await fetchPlaceInfo(loc, 'KEY', fetchFn)).toEqual({ lat: 32.1, lng: 34.8, ...TLV });
   });
 
   it('a place without photos has no photoUri', async () => {
@@ -90,6 +115,8 @@ describe('fetchPlaceInfo', () => {
       lat: 32.1,
       lng: 34.8,
       city: 'Тель-Авив',
+      country: 'Израиль',
+      countryCode: 'IL',
       placeName: 'Park',
     });
   });
@@ -104,5 +131,42 @@ describe('fetchPlaceInfo', () => {
       throw new Error('offline');
     }) as unknown as typeof fetch;
     expect(await fetchPlaceInfo(loc, 'KEY', fetchFn)).toEqual({ lat: 32.1, lng: 34.8 });
+  });
+});
+
+describe('enrichLocation', () => {
+  const loc: Location = { lat: 32.1, lng: 34.8, tst: NOW / 1000 };
+  const make = (member: Awaited<ReturnType<EnrichDeps['getMember']>>, prev?: PlaceInfo) => {
+    const log: string[] = [];
+    const deps: EnrichDeps = {
+      getMember: async () => member,
+      getPlaceInfo: async () => prev,
+      setPlaceInfo: async (_id, info) => {
+        log.push(`set ${info.city}`);
+      },
+      dropLegacyPlaceInfo: async () => {
+        log.push('drop legacy');
+      },
+      lookup: async (l) => ({ lat: l.lat, lng: l.lng, city: 'Тель-Авив' }),
+    };
+    return { deps, log };
+  };
+
+  it('stores the current place info only (RTDB), never on the member document', async () => {
+    const { deps, log } = make({ known: [], legacy: false });
+    await enrichLocation(deps, 'm1', loc, NOW);
+    expect(log).toEqual(['set Тель-Авив']);
+  });
+
+  it('does nothing for a deleted member', async () => {
+    const { deps, log } = make(null);
+    await enrichLocation(deps, 'm1', loc, NOW);
+    expect(log).toEqual([]);
+  });
+
+  it('removes old place info from the member document, even when no lookup is due', async () => {
+    const { deps, log } = make({ known: [], legacy: true }, { lat: 32.1, lng: 34.8, at: NOW - 60_000 });
+    await enrichLocation(deps, 'm1', loc, NOW);
+    expect(log).toEqual(['drop legacy']);
   });
 });

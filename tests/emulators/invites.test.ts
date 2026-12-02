@@ -78,12 +78,14 @@ describe('respondInvite', () => {
     m = await createAs(GRANDMA, { name: 'Аня' });
   });
 
-  it('info → accept → revoke removes the location', async () => {
+  it('info → accept → revoke removes the location and place info', async () => {
     expect(await respond(m.memberId, m.token, 'info')).toEqual({ name: 'Аня', status: 'invited' });
     expect((await respond(m.memberId, m.token, 'accept')).status).toBe('active');
     await adminRtdb.ref(`locations/${m.memberId}`).set({ lat: 1, lng: 2, tst: 3 });
+    await adminRtdb.ref(`placeInfo/${m.memberId}`).set({ lat: 1, lng: 2, city: 'X', at: 3 });
     expect((await respond(m.memberId, m.token, 'revoke')).status).toBe('revoked');
     expect((await adminRtdb.ref(`locations/${m.memberId}`).get()).exists()).toBe(false);
+    expect((await adminRtdb.ref(`placeInfo/${m.memberId}`).get()).exists()).toBe(false);
   });
 
   it('revoke then accept (re-join) works', async () => {

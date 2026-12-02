@@ -1,5 +1,6 @@
 import { createHash } from 'node:crypto';
 import { test } from '@playwright/test';
+import { getDatabase } from 'firebase-admin/database';
 import { getFirestore } from 'firebase-admin/firestore';
 import { GRANDMA, login, postOwnTracks, seedFamily, TOKEN } from './seed';
 
@@ -7,10 +8,14 @@ import { GRANDMA, login, postOwnTracks, seedFamily, TOKEN } from './seed';
 test.skip(!process.env.SCREENSHOTS, 'set SCREENSHOTS=1 to capture screenshots');
 
 const sha = (s: string) => createHash('sha256').update(s).digest('hex');
+const jlm = { city: 'Иерусалим', country: 'Израиль', countryCode: 'IL', placeName: 'Кафе «Звезда»' };
+const rome = { city: 'Рим', country: 'Италия', countryCode: 'IT', placeName: 'Колизей' };
 const family = [
-  { id: 'm2', name: 'Борис', lat: 32.0809, lng: 34.7806 }, // at the beach
-  { id: 'm3', name: 'Вера', lat: 32.1, lng: 34.9 }, // at work
-  { id: 'm4', name: 'Дима', lat: 31.77, lng: 35.21 }, // travelling
+  { id: 'm2', name: 'Борис Койху', lat: 32.0809, lng: 34.7806, area: jlm }, // at the beach
+  { id: 'm3', name: 'Вера', lat: 32.1, lng: 34.9, area: jlm }, // at work
+  { id: 'm4', name: 'Дима', lat: 31.77, lng: 35.21, area: jlm }, // café in Jerusalem
+  { id: 'm6', name: 'Лена', lat: 31.77, lng: 35.21, area: jlm, color: '#a3306b' }, // same café: overlapping hands
+  { id: 'm7', name: 'Саша', lat: 41.89, lng: 12.49, area: rome }, // abroad
 ];
 
 test('capture the main screens', async ({ page }, info) => {
@@ -23,8 +28,11 @@ test('capture the main screens', async ({ page }, info) => {
       name: m.name,
       status: 'active',
       work: { address: 'Офис', lat: 32.1, lng: 34.9 },
-      placeInfo: { lat: m.lat, lng: m.lng, city: 'Иерусалим', placeName: 'Кафе «Звезда»', at: Date.now() },
+      ...(m.color && { color: m.color }),
     });
+    await getDatabase()
+      .ref(`placeInfo/${m.id}`)
+      .set({ lat: m.lat, lng: m.lng, ...m.area, at: Date.now() });
     await db.doc(`memberSecrets/${m.id}`).set({ tokenHash: sha(TOKEN) });
     await postOwnTracks(m.id, TOKEN, m.lat, m.lng);
   }

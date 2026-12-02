@@ -110,9 +110,28 @@ describe('JoinPage', () => {
     expect(screen.queryByRole('link', { name: /Google Play/ })).toBeNull();
   });
 
-  it('explains the OwnTracks import screen: confirm with ✓', async () => {
+  it('explains the OwnTracks import screen: Apply (or ✓ in older versions)', async () => {
     respond.mockResolvedValue({ name: 'Аня', status: 'active' });
     renderJoin();
-    expect(await screen.findByText(/нажмите ✓ вверху справа/)).toBeInTheDocument();
+    expect(await screen.findByText(/«Apply».*✓/)).toBeInTheDocument();
+  });
+
+  it('Android: first switch on "Allow external configuration" in OwnTracks', async () => {
+    vi.stubGlobal('navigator', { ...navigator, userAgent: 'Mozilla/5.0 (Linux; Android 15; Pixel 7)' });
+    respond.mockResolvedValue({ name: 'Аня', status: 'active' });
+    renderJoin();
+    expect(await screen.findByText(/Allow external configuration/)).toBeInTheDocument();
+    expect(screen.getByText(/Remote Control/)).toBeInTheDocument();
+  });
+
+  it('iPhone: no Android-only setting step', async () => {
+    vi.stubGlobal('navigator', {
+      ...navigator,
+      userAgent: 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X)',
+    });
+    respond.mockResolvedValue({ name: 'Аня', status: 'active' });
+    renderJoin();
+    await screen.findByRole('link', { name: /Подключить/ });
+    expect(screen.queryByText(/Allow external configuration/)).toBeNull();
   });
 });

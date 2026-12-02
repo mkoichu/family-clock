@@ -19,7 +19,7 @@ import {
 import { httpsCallable } from 'firebase/functions';
 import { db, functions } from '../../lib/firebase';
 
-const OPTIONAL_MEMBER_FIELDS = ['email', 'phone', 'avatar', 'home', 'work'] as const;
+const OPTIONAL_MEMBER_FIELDS = ['email', 'phone', 'avatar', 'color', 'home', 'work'] as const;
 
 /** Firestore rejects `undefined`; drop those keys. */
 const defined = <T extends object>(o: T) =>

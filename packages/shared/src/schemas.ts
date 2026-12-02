@@ -35,6 +35,11 @@ export const memberEditSchema = z.object({
     .optional()
     .or(blankToUndefined),
   avatar: imageDataUrl.optional(),
+  color: z
+    .string()
+    .regex(/^#[0-9a-f]{6}$/i)
+    .transform((c) => c.toLowerCase())
+    .optional(),
   home: addressSchema.optional(),
   work: addressSchema.optional(),
 });

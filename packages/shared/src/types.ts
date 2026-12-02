@@ -19,6 +19,9 @@ export interface Address extends LatLng {
 /** Reverse-geocoded info cached on the member by the enrichment function. `at` is epoch ms. */
 export interface PlaceInfo extends LatLng {
   city?: string;
+  country?: string;
+  /** ISO 3166-1 alpha-2, e.g. "IL". */
+  countryCode?: string;
   placeName?: string;
   photoUri?: string;
   at: number;
@@ -31,6 +34,8 @@ export interface Member {
   phone?: string;
   /** Data URL of a small WebP image. */
   avatar?: string;
+  /** #rrggbb for the clock hand and map marker; a palette color by position when unset. */
+  color?: string;
   home?: Address;
   work?: Address;
   status: MemberStatus;

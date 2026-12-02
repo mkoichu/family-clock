@@ -18,6 +18,7 @@ export default defineConfig({
   projects: [
     { name: 'desktop', use: { ...devices['Desktop Chrome'] } },
     { name: 'mobile', use: { ...devices['Pixel 7'] } },
+    { name: 'iphone', use: { ...devices['iPhone 15'] } }, // WebKit: the Safari engine
   ],
   webServer: {
     command: 'npm run dev -w apps/web -- --host 127.0.0.1 --port 5173 --strictPort',

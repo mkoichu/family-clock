@@ -1,3 +1,4 @@
+import { memberColor } from '../members/colors';
 import type { LatLng } from '@family-clock/shared';
 import { AdvancedMarker, Map, useMap } from '@vis.gl/react-google-maps';
 import { useEffect, useRef } from 'react';
@@ -111,7 +112,7 @@ export function GoogleMapView({
                 onClick={() => onSelectMember(member.id)}
               >
                 <span className={`member-pin ${place ? 'at-place' : ''} ${stale ? 'stale' : ''}`}>
-                  <Avatar src={member.avatar} name={member.name} size={52} />
+                  <Avatar src={member.avatar} name={member.name} size={52} color={memberColor(member)} />
                   <span className="pin-label">
                     {place && `${place.icon} `}
                     {member.name}

@@ -38,6 +38,11 @@ describe('ownTracksMessageSchema', () => {
 });
 
 describe('memberEditSchema', () => {
+  it('accepts a #rrggbb color and rejects anything else', () => {
+    expect(memberEditSchema.parse({ name: 'A', color: '#7A1F2B' }).color).toBe('#7a1f2b');
+    expect(memberEditSchema.safeParse({ name: 'A', color: 'red' }).success).toBe(false);
+  });
+
   it('trims name', () => {
     expect(memberEditSchema.parse({ name: '  Аня  ' }).name).toBe('Аня');
   });

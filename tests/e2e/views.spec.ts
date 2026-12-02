@@ -10,13 +10,14 @@ test('an OwnTracks post appears in the List within 3 s', async ({ page }) => {
   await expect(page.getByText(/Обновлено/)).toBeVisible({ timeout: 3_000 });
 });
 
-test('the clock hand moves to Home after a post at home', async ({ page }) => {
+test('the clock gets a hand pointing Home after a post at home', async ({ page }) => {
   await login(page, GRANDMA);
   await page.getByRole('link', { name: /Часы/ }).click();
-  await expect(page.getByText('Аня Койху — Потерялся?')).toBeAttached();
+  await expect(page.getByRole('button', { name: /Аня Койху/ })).toHaveCount(0); // no location yet: no hand
+  await expect(page.getByText('Потерялся?')).toHaveCount(0);
   await postOwnTracks('m1', TOKEN, HOME.lat, HOME.lng);
-  await expect(page.getByText('Аня Койху — Дома')).toBeAttached({ timeout: 3_000 });
-  await expect(page.getByRole('button', { name: 'Аня Койху' })).toHaveAttribute('style', /rotate\(0deg\)/);
+  const hand = page.getByRole('button', { name: 'Аня Койху — Дома' });
+  await expect(hand).toHaveAttribute('style', /rotate\(0deg\)/, { timeout: 3_000 });
 });
 
 test('map search centers the member and "Show everyone" works', async ({ page }) => {
