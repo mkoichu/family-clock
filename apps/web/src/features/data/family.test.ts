@@ -1,0 +1,32 @@
+import type { Location, Member, Place } from '@family-clock/shared';
+import { describe, expect, it } from 'vitest';
+import { buildFamily } from './family';
+
+const NOW = 1_800_000_000_000;
+const fresh = (lat: number, lng: number): Location => ({ lat, lng, tst: NOW / 1000 - 60 });
+const beach: Place = { id: 'b', name: 'Beach', icon: '🏖️', lat: 32.05, lng: 34.75, radiusM: 500 };
+const m = (id: string, name: string, status: Member['status'] = 'active'): Member => ({ id, name, status });
+
+describe('buildFamily', () => {
+  const members = [m('2', 'Яна'), m('1', 'Аня'), m('3', 'Invited', 'invited'), m('4', 'Gone', 'revoked')];
+
+  it('keeps only active members, sorted by name', () => {
+    expect(buildFamily(members, {}, [], NOW).map((e) => e.member.name)).toEqual(['Аня', 'Яна']);
+  });
+
+  it('a member without a location is lost and stale', () => {
+    const [entry] = buildFamily([m('1', 'Аня')], {}, [], NOW);
+    expect(entry).toMatchObject({ location: null, slot: { kind: 'lost' }, place: null, stale: true });
+  });
+
+  it('a member inside a special place gets that place', () => {
+    const [entry] = buildFamily([m('1', 'Аня')], { '1': fresh(32.05, 34.75) }, [beach], NOW);
+    expect(entry).toMatchObject({ slot: { kind: 'place', placeId: 'b' }, place: beach, stale: false });
+  });
+
+  it('recomputes staleness from now', () => {
+    const loc = fresh(33, 35);
+    expect(buildFamily([m('1', 'A')], { '1': loc }, [], NOW)[0]!.stale).toBe(false);
+    expect(buildFamily([m('1', 'A')], { '1': loc }, [], NOW + 31 * 60_000)[0]!.stale).toBe(true);
+  });
+});

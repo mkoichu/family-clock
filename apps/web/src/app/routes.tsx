@@ -1,5 +1,6 @@
 import { Navigate, Route, Routes } from 'react-router';
 import { AuthGate } from '../features/auth/AuthGate';
+import { FamilyDataProvider } from '../features/data/FamilyData';
 import { SettingsPage } from '../features/settings/SettingsPage';
 import { Shell } from './Shell';
 
@@ -9,7 +10,9 @@ export function AppRoutes() {
       <Route
         element={
           <AuthGate>
-            <Shell />
+            <FamilyDataProvider>
+              <Shell />
+            </FamilyDataProvider>
           </AuthGate>
         }
       >
