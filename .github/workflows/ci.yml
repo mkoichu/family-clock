@@ -21,4 +21,12 @@ jobs:
       - run: npx playwright install --with-deps chromium
       - run: npm run lint
       - run: npm run typecheck
-      - run: npm test
+      - run: npm run regression
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: regression-report
+          path: |
+            reports/latest.html
+            tests/e2e/test-results/
+          if-no-files-found: ignore
