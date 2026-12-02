@@ -1,0 +1,12 @@
+node_modules/
+dist/
+lib/
+coverage/
+reports/
+test-results/
+playwright-report/
+.superpowers/
+.env*.local
+.DS_Store
+*-debug.log
+.firebase/
