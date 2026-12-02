@@ -9,12 +9,21 @@ const work = { address: 'Work', lat: 32.1, lng: 34.9 };
 const m: Member = { id: 'm1', name: 'Аня', status: 'active', home, work };
 const bPlace: Place = { id: 'b', name: 'Beach', icon: '🏖️', lat: 32.05, lng: 34.75, radiusM: 500 };
 const aPlace: Place = { id: 'a', name: 'Aquarium', icon: '🐠', lat: 31.9, lng: 34.7, radiusM: 150 };
-const aroundHome: Place = { id: 'nb', name: 'Neighbourhood', icon: '🏘️', lat: 32.0, lng: 34.8, radiusM: 2000 };
+const aroundHome: Place = {
+  id: 'nb',
+  name: 'Neighbourhood',
+  icon: '🏘️',
+  lat: 32.0,
+  lng: 34.8,
+  radiusM: 2000,
+};
 
 describe('isStale', () => {
   it('null location is stale', () => expect(isStale(null, NOW)).toBe(true));
-  it('29 min old is fresh', () => expect(isStale({ lat: 0, lng: 0, tst: (NOW - 29 * 60_000) / 1000 }, NOW)).toBe(false));
-  it('31 min old is stale', () => expect(isStale({ lat: 0, lng: 0, tst: (NOW - 31 * 60_000) / 1000 }, NOW)).toBe(true));
+  it('29 min old is fresh', () =>
+    expect(isStale({ lat: 0, lng: 0, tst: (NOW - 29 * 60_000) / 1000 }, NOW)).toBe(false));
+  it('31 min old is stale', () =>
+    expect(isStale({ lat: 0, lng: 0, tst: (NOW - 31 * 60_000) / 1000 }, NOW)).toBe(true));
   it('STALE_MS is 30 minutes', () => expect(STALE_MS).toBe(30 * 60 * 1000));
 });
 
@@ -40,12 +49,18 @@ describe('resolveSlot', () => {
   });
 
   it('special place when inside its radius', () => {
-    expect(resolveSlot(m, fresh(32.05, 34.75), [aPlace, bPlace], NOW)).toEqual({ kind: 'place', placeId: 'b' });
+    expect(resolveSlot(m, fresh(32.05, 34.75), [aPlace, bPlace], NOW)).toEqual({
+      kind: 'place',
+      placeId: 'b',
+    });
   });
 
   it('nearest of two overlapping places wins', () => {
     const near: Place = { ...bPlace, id: 'near', lat: 32.0501 };
-    expect(resolveSlot(m, fresh(32.0501, 34.75), [bPlace, near], NOW)).toEqual({ kind: 'place', placeId: 'near' });
+    expect(resolveSlot(m, fresh(32.0501, 34.75), [bPlace, near], NOW)).toEqual({
+      kind: 'place',
+      placeId: 'near',
+    });
   });
 
   it('travel when matches nothing', () => {

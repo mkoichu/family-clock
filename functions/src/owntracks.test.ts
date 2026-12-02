@@ -51,7 +51,9 @@ describe('handleOwnTracks', () => {
 
   it('200 [] and writes location for a valid active member, mapping lon to lng', async () => {
     expect(await handleOwnTracks(deps, GOOD, loc)).toEqual({ status: 200, body: [] });
-    expect(written).toEqual([{ id: 'm1', loc: { lat: 32.1, lng: 34.8, tst: 1_800_000_000, acc: 10, batt: 77 } }]);
+    expect(written).toEqual([
+      { id: 'm1', loc: { lat: 32.1, lng: 34.8, tst: 1_800_000_000, acc: 10, batt: 77 } },
+    ]);
   });
 
   it('omits acc and batt when absent', async () => {

@@ -4,7 +4,9 @@ import reactHooks from 'eslint-plugin-react-hooks';
 import globals from 'globals';
 
 export default tseslint.config(
-  { ignores: ['**/node_modules', '**/dist', '**/lib', 'reports', 'coverage', '.superpowers', 'test-results'] },
+  {
+    ignores: ['**/node_modules', '**/dist', '**/lib', 'reports', 'coverage', '.superpowers', 'test-results'],
+  },
   js.configs.recommended,
   ...tseslint.configs.recommended,
   {

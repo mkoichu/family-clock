@@ -69,7 +69,8 @@ export const respondInvite = onCall(opts, async (req) => {
     const status = member.get('status') as MemberStatus;
     if (action === 'info') return { name, status };
     const t = TRANSITIONS[action];
-    if (!t.from.includes(status)) throw new HttpsError('failed-precondition', `Cannot ${action} when ${status}`);
+    if (!t.from.includes(status))
+      throw new HttpsError('failed-precondition', `Cannot ${action} when ${status}`);
     tx.update(member.ref, { status: t.to });
     return { name, status: t.to };
   });

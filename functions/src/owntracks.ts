@@ -49,8 +49,10 @@ export async function handleOwnTracks(
 }
 
 const firebaseDeps = (): IngestDeps => ({
-  getStatus: async (id) => ((await firestore().doc(`members/${id}`).get()).get('status') as MemberStatus) ?? null,
-  getTokenHash: async (id) => ((await firestore().doc(`memberSecrets/${id}`).get()).get('tokenHash') as string) ?? null,
+  getStatus: async (id) =>
+    ((await firestore().doc(`members/${id}`).get()).get('status') as MemberStatus) ?? null,
+  getTokenHash: async (id) =>
+    ((await firestore().doc(`memberSecrets/${id}`).get()).get('tokenHash') as string) ?? null,
   getLastTst: async (id) => ((await rtdb().ref(`locations/${id}/tst`).get()).val() as number | null) ?? null,
   writeLocation: async (id, loc) => {
     await rtdb().ref(`locations/${id}`).set(loc);

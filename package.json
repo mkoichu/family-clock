@@ -11,14 +11,14 @@
     "apps/*"
   ],
   "scripts": {
-    "dev": "firebase emulators:exec --only auth,firestore,database,functions --ui \"npm run dev -w apps/web\"",
+    "dev": "node scripts/ensure-emulator-secrets.mjs && firebase emulators:exec --only auth,firestore,database,functions --ui \"npm run dev -w apps/web\"",
     "build": "npm run build -w functions && npm run build -w apps/web",
-    "lint": "eslint .",
+    "lint": "eslint . && prettier --check .",
     "format": "prettier --write .",
     "typecheck": "tsc --noEmit -p packages/shared && tsc --noEmit -p functions && tsc --noEmit -p apps/web && tsc --noEmit -p tests",
     "test": "vitest run --project shared --project functions --project web",
-    "test:emulators": "npm run build -w functions && firebase emulators:exec --only auth,firestore,database,functions \"vitest run --project emulators\"",
-    "e2e": "npm run build -w functions && firebase emulators:exec --only auth,firestore,database,functions \"playwright test -c tests/e2e/playwright.config.ts\"",
+    "test:emulators": "node scripts/ensure-emulator-secrets.mjs && npm run build -w functions && firebase emulators:exec --only auth,firestore,database,functions \"vitest run --project emulators\"",
+    "e2e": "node scripts/ensure-emulator-secrets.mjs && npm run build -w functions && firebase emulators:exec --only auth,firestore,database,functions \"playwright test -c tests/e2e/playwright.config.ts\"",
     "regression": "node scripts/regression/run.mjs",
     "deploy": "npm run build && firebase deploy"
   },

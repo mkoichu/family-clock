@@ -1,4 +1,8 @@
-import { deleteApp as deleteAdminApp, getApps as getAdminApps, initializeApp as initAdmin } from 'firebase-admin/app';
+import {
+  deleteApp as deleteAdminApp,
+  getApps as getAdminApps,
+  initializeApp as initAdmin,
+} from 'firebase-admin/app';
 import { getDatabase } from 'firebase-admin/database';
 import { getFirestore } from 'firebase-admin/firestore';
 import { deleteApp, initializeApp, type FirebaseApp } from 'firebase/app';
@@ -20,7 +24,10 @@ const clients: FirebaseApp[] = [];
 
 /** A client app signed in through the Auth emulator with a fake Google account (or signed out). */
 export async function client(email?: string, verified = true) {
-  const app = initializeApp({ projectId: PROJECT_ID, apiKey: 'fake-key' }, `c${clients.length}-${Date.now()}`);
+  const app = initializeApp(
+    { projectId: PROJECT_ID, apiKey: 'fake-key' },
+    `c${clients.length}-${Date.now()}`,
+  );
   clients.push(app);
   const auth = getAuth(app);
   connectAuthEmulator(auth, 'http://127.0.0.1:9099', { disableWarnings: true });

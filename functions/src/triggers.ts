@@ -13,5 +13,8 @@ export const syncViewerMirror = onDocumentWritten('viewers/{email}', async (even
 
 export const cleanupDeletedMember = onDocumentDeleted('members/{id}', async (event) => {
   const { id } = event.params;
-  await Promise.all([firestore().doc(`memberSecrets/${id}`).delete(), rtdb().ref(`locations/${id}`).remove()]);
+  await Promise.all([
+    firestore().doc(`memberSecrets/${id}`).delete(),
+    rtdb().ref(`locations/${id}`).remove(),
+  ]);
 });

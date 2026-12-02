@@ -4,3 +4,5 @@ lib
 reports
 package-lock.json
 docs/superpowers
+.superpowers
+*.log

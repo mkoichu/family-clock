@@ -22,11 +22,11 @@ npm run dev            # emulators + web app on http://localhost:5173
 
 ## Scripts
 
-| Command | What it does |
-|---|---|
-| `npm test` | Unit and component tests |
-| `npm run test:emulators` | Security rules and functions tests against the emulators |
-| `npm run e2e` | End-to-end browser tests |
-| `npm run regression` | Everything above, plus an HTML report in `reports/latest.html` |
-| `npm run lint` / `npm run typecheck` | Static checks |
-| `npm run deploy` | Build and deploy to Firebase |
+| Command                              | What it does                                                   |
+| ------------------------------------ | -------------------------------------------------------------- |
+| `npm test`                           | Unit and component tests                                       |
+| `npm run test:emulators`             | Security rules and functions tests against the emulators       |
+| `npm run e2e`                        | End-to-end browser tests                                       |
+| `npm run regression`                 | Everything above, plus an HTML report in `reports/latest.html` |
+| `npm run lint` / `npm run typecheck` | Static checks                                                  |
+| `npm run deploy`                     | Build and deploy to Firebase                                   |

@@ -67,15 +67,22 @@ describe('memberEditSchema', () => {
 
   it('rejects avatar that is not an image data URL or too large', () => {
     expect(memberEditSchema.safeParse({ name: 'A', avatar: 'https://x/y.png' }).success).toBe(false);
-    expect(memberEditSchema.safeParse({ name: 'A', avatar: 'data:image/webp;base64,' + 'a'.repeat(140_001) }).success).toBe(
-      false,
+    expect(
+      memberEditSchema.safeParse({ name: 'A', avatar: 'data:image/webp;base64,' + 'a'.repeat(140_001) })
+        .success,
+    ).toBe(false);
+    expect(memberEditSchema.safeParse({ name: 'A', avatar: 'data:image/webp;base64,AAAA' }).success).toBe(
+      true,
     );
-    expect(memberEditSchema.safeParse({ name: 'A', avatar: 'data:image/webp;base64,AAAA' }).success).toBe(true);
   });
 
   it('validates home address coordinates', () => {
-    expect(memberEditSchema.safeParse({ name: 'A', home: { address: 'x', lat: 95, lng: 0 } }).success).toBe(false);
-    expect(memberEditSchema.safeParse({ name: 'A', home: { address: 'x', lat: 32, lng: 34 } }).success).toBe(true);
+    expect(memberEditSchema.safeParse({ name: 'A', home: { address: 'x', lat: 95, lng: 0 } }).success).toBe(
+      false,
+    );
+    expect(memberEditSchema.safeParse({ name: 'A', home: { address: 'x', lat: 32, lng: 34 } }).success).toBe(
+      true,
+    );
   });
 });
 
@@ -108,7 +115,9 @@ describe('inviteRespondSchema', () => {
     expect(inviteRespondSchema.safeParse({ memberId: 'm1', token, action: 'accept' }).success).toBe(true);
   });
   it('rejects wrong token length and unknown action', () => {
-    expect(inviteRespondSchema.safeParse({ memberId: 'm1', token: 'short', action: 'accept' }).success).toBe(false);
+    expect(inviteRespondSchema.safeParse({ memberId: 'm1', token: 'short', action: 'accept' }).success).toBe(
+      false,
+    );
     expect(inviteRespondSchema.safeParse({ memberId: 'm1', token, action: 'hack' }).success).toBe(false);
   });
 });

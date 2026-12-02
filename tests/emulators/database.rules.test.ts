@@ -25,10 +25,13 @@ afterAll(() => env.cleanup());
 beforeEach(async () => {
   await env.clearDatabase();
   await env.withSecurityRulesDisabled(async (ctx) => {
-    await ctx.database().ref().set({
-      locations: { m1: { lat: 32, lng: 34, tst: 1 } },
-      viewerMirror: { 'lkoichu@gmail,com': true },
-    });
+    await ctx
+      .database()
+      .ref()
+      .set({
+        locations: { m1: { lat: 32, lng: 34, tst: 1 } },
+        viewerMirror: { 'lkoichu@gmail,com': true },
+      });
   });
 });
 

@@ -56,7 +56,9 @@ describe('viewers', () => {
 
   it('admin cannot grant role admin or add extra fields or a non-lowercase id', async () => {
     await assertFails(setDoc(doc(as(ADMIN), 'viewers', 'x@gmail.com'), { role: 'admin', addedAt: 2 }));
-    await assertFails(setDoc(doc(as(ADMIN), 'viewers', 'x@gmail.com'), { role: 'viewer', addedAt: 2, evil: 1 }));
+    await assertFails(
+      setDoc(doc(as(ADMIN), 'viewers', 'x@gmail.com'), { role: 'viewer', addedAt: 2, evil: 1 }),
+    );
     await assertFails(setDoc(doc(as(ADMIN), 'viewers', 'X@gmail.com'), { role: 'viewer', addedAt: 2 }));
   });
 
@@ -104,7 +106,9 @@ describe('members', () => {
   it('viewer cannot set an empty or too long name, or a huge avatar', async () => {
     await assertFails(updateDoc(doc(as(GRANDMA), 'members', 'm1'), { name: '' }));
     await assertFails(updateDoc(doc(as(GRANDMA), 'members', 'm1'), { name: 'x'.repeat(61) }));
-    await assertFails(updateDoc(doc(as(GRANDMA), 'members', 'm1'), { avatar: 'data:image/webp;' + 'a'.repeat(140_001) }));
+    await assertFails(
+      updateDoc(doc(as(GRANDMA), 'members', 'm1'), { avatar: 'data:image/webp;' + 'a'.repeat(140_001) }),
+    );
   });
 
   it('viewer cannot create members (functions only)', async () => {
