@@ -18,7 +18,8 @@
   "tabs": {
     "list": "List",
     "map": "Map",
-    "clock": "Clock"
+    "clock": "Clock",
+    "places": "Places"
   },
   "auth": {
     "tagline": "Where is our family right now?",
@@ -122,7 +123,7 @@
     "step1": "Install the free OwnTracks app",
     "step1AppStore": "Get it on the App Store",
     "step1Play": "Get it on Google Play",
-    "step2": "Tap “Connect” and OwnTracks sets itself up",
+    "step2": "Tap “Connect”",
     "step2Button": "Connect",
     "step3": "Allow location access “Always”",
     "accept": "Join",
@@ -141,7 +142,9 @@
     "invalidText": "Ask your family for a new link.",
     "offlineTitle": "No connection",
     "offlineText": "Couldn't reach the server. Check your internet and try again.",
-    "retry": "Try again"
+    "retry": "Try again",
+    "step2Hint": "OwnTracks opens an “Import” screen with the settings — tap ✓ at the top right. Done!",
+    "step3Hint": "Android: choose “Allow all the time”. If asked about battery optimization, let OwnTracks run in the background."
   },
   "admin": {
     "title": "Who can view",

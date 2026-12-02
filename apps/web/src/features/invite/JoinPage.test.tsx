@@ -109,4 +109,10 @@ describe('JoinPage', () => {
     expect(appStore).toHaveAttribute('href', 'https://apps.apple.com/app/owntracks/id692424691');
     expect(screen.queryByRole('link', { name: /Google Play/ })).toBeNull();
   });
+
+  it('explains the OwnTracks import screen: confirm with ✓', async () => {
+    respond.mockResolvedValue({ name: 'Аня', status: 'active' });
+    renderJoin();
+    expect(await screen.findByText(/нажмите ✓ вверху справа/)).toBeInTheDocument();
+  });
 });

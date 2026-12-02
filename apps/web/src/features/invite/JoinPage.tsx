@@ -190,9 +190,11 @@ function ActiveSteps({
                 <span aria-hidden="true">🔗</span> {t('join.step2Button')}
               </a>
             </div>
+            <p className="hint">{t('join.step2Hint')}</p>
           </li>
           <li>
             <strong>{t('join.step3')}</strong>
+            {os !== 'ios' && <p className="hint">{t('join.step3Hint')}</p>}
           </li>
         </ol>
       </Card>

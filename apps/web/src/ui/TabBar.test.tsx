@@ -4,7 +4,7 @@ import { expect, it } from 'vitest';
 import '../i18n';
 import { TabBar } from './TabBar';
 
-it('has 3 links with visible text and an icon, and marks the active tab', () => {
+it('has 4 links with visible text and an icon, and marks the active tab', () => {
   render(
     <MemoryRouter initialEntries={['/map']}>
       <TabBar />
@@ -15,6 +15,7 @@ it('has 3 links with visible text and an icon, and marks the active tab', () => 
     expect.stringContaining('Список'),
     expect.stringContaining('Карта'),
     expect.stringContaining('Часы'),
+    expect.stringContaining('Места'),
   ]);
   for (const l of links) expect(l.querySelector('[aria-hidden="true"]')).not.toBeNull();
   expect(screen.getByRole('link', { name: /Карта/ })).toHaveAttribute('aria-current', 'page');
