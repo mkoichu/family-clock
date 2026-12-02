@@ -1,9 +1,60 @@
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
-    // Deny-all stub; real rules land in Task 4.
-    match /{document=**} {
-      allow read, write: if false;
+    // The admin is hardcoded here and in functions/src/lib/admin.ts; it can never be removed.
+    function adminEmail() { return 'michaelkoichu@gmail.com'; }
+    function verified() { return request.auth != null && request.auth.token.email_verified == true; }
+    function isAdmin() { return verified() && request.auth.token.email == adminEmail(); }
+    function isViewer() {
+      return isAdmin()
+        || (verified() && exists(/databases/$(database)/documents/viewers/$(request.auth.token.email)));
+    }
+
+    function isLat(v) { return v is number && v >= -90 && v <= 90; }
+    function isLng(v) { return v is number && v >= -180 && v <= 180; }
+    function isText(v, min, max) { return v is string && v.size() >= min && v.size() <= max; }
+    function isImage(v) { return v is string && v.matches('^data:image/.*') && v.size() <= 140000; }
+    function optional(d, key, ok) { return !(key in d) || ok; }
+
+    match /viewers/{email} {
+      allow get: if isViewer() || (verified() && request.auth.token.email == email);
+      allow list: if isViewer();
+      allow create, update: if isAdmin()
+        && email != adminEmail()
+        && email == email.lower()
+        && request.resource.data.keys().hasOnly(['role', 'addedAt'])
+        && request.resource.data.role == 'viewer';
+      allow delete: if isAdmin() && email != adminEmail();
+    }
+
+    match /members/{id} {
+      allow read, delete: if isViewer();
+      allow create: if false; // created by the createInvite function only
+      allow update: if isViewer()
+        && request.resource.data.diff(resource.data).affectedKeys()
+             .hasOnly(['name', 'email', 'phone', 'avatar', 'home', 'work'])
+        && isText(request.resource.data.name, 1, 60)
+        && optional(request.resource.data, 'avatar', isImage(request.resource.data.avatar));
+    }
+
+    match /memberSecrets/{id} {
+      allow read, write: if false; // functions (admin SDK) only
+    }
+
+    match /places/{id} {
+      allow read, delete: if isViewer();
+      allow create, update: if isViewer() && validPlace(request.resource.data);
+    }
+
+    function validPlace(d) {
+      return d.keys().hasAll(['name', 'icon', 'lat', 'lng', 'radiusM'])
+        && d.keys().hasOnly(['name', 'icon', 'photo', 'lat', 'lng', 'radiusM'])
+        && isText(d.name, 1, 40)
+        && isText(d.icon, 1, 8)
+        && isLat(d.lat)
+        && isLng(d.lng)
+        && d.radiusM is number && d.radiusM >= 30 && d.radiusM <= 5000
+        && optional(d, 'photo', isImage(d.photo));
     }
   }
 }

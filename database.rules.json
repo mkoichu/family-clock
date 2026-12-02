@@ -1,6 +1,10 @@
 {
   "rules": {
     ".read": false,
-    ".write": false
+    ".write": false,
+    "locations": {
+      ".read": "auth != null && auth.token.email_verified == true && (auth.token.email == 'michaelkoichu@gmail.com' || root.child('viewerMirror').child(auth.token.email.replace('.', ',')).exists())",
+      ".write": false
+    }
   }
 }

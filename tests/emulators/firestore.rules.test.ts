@@ -1,0 +1,151 @@
+import { readFileSync } from 'node:fs';
+import {
+  assertFails,
+  assertSucceeds,
+  initializeTestEnvironment,
+  type RulesTestEnvironment,
+} from '@firebase/rules-unit-testing';
+import { deleteDoc, doc, getDoc, getDocs, collection, setDoc, updateDoc } from 'firebase/firestore';
+import { afterAll, beforeAll, beforeEach, describe, it } from 'vitest';
+
+const ADMIN = 'michaelkoichu@gmail.com';
+const GRANDMA = 'lkoichu@gmail.com';
+const STRANGER = 'stranger@gmail.com';
+
+let env: RulesTestEnvironment;
+
+const as = (email: string, verified = true) =>
+  env.authenticatedContext(email, { email, email_verified: verified }).firestore();
+
+beforeAll(async () => {
+  env = await initializeTestEnvironment({
+    projectId: 'demo-family-clock',
+    firestore: { rules: readFileSync('firestore.rules', 'utf8') },
+  });
+});
+afterAll(() => env.cleanup());
+
+beforeEach(async () => {
+  await env.clearFirestore();
+  await env.withSecurityRulesDisabled(async (ctx) => {
+    const db = ctx.firestore();
+    await setDoc(doc(db, 'viewers', GRANDMA), { role: 'viewer', addedAt: 1 });
+    await setDoc(doc(db, 'members', 'm1'), { name: 'Аня', status: 'active' });
+    await setDoc(doc(db, 'memberSecrets', 'm1'), { tokenHash: 'x' });
+    await setDoc(doc(db, 'places', 'p1'), { name: 'Beach', icon: '🏖️', lat: 32, lng: 34, radiusM: 150 });
+  });
+});
+
+describe('viewers', () => {
+  it('admin reads and writes viewers', async () => {
+    await assertSucceeds(getDocs(collection(as(ADMIN), 'viewers')));
+    await assertSucceeds(setDoc(doc(as(ADMIN), 'viewers', 'new@gmail.com'), { role: 'viewer', addedAt: 2 }));
+    await assertSucceeds(deleteDoc(doc(as(ADMIN), 'viewers', GRANDMA)));
+  });
+
+  it('viewer can list viewers but cannot write them', async () => {
+    await assertSucceeds(getDocs(collection(as(GRANDMA), 'viewers')));
+    await assertFails(setDoc(doc(as(GRANDMA), 'viewers', 'new@gmail.com'), { role: 'viewer', addedAt: 2 }));
+    await assertFails(deleteDoc(doc(as(GRANDMA), 'viewers', GRANDMA)));
+  });
+
+  it('nobody can create, change or delete the admin viewer doc', async () => {
+    await assertFails(setDoc(doc(as(ADMIN), 'viewers', ADMIN), { role: 'viewer', addedAt: 2 }));
+    await assertFails(deleteDoc(doc(as(ADMIN), 'viewers', ADMIN)));
+  });
+
+  it('admin cannot grant role admin or add extra fields or a non-lowercase id', async () => {
+    await assertFails(setDoc(doc(as(ADMIN), 'viewers', 'x@gmail.com'), { role: 'admin', addedAt: 2 }));
+    await assertFails(setDoc(doc(as(ADMIN), 'viewers', 'x@gmail.com'), { role: 'viewer', addedAt: 2, evil: 1 }));
+    await assertFails(setDoc(doc(as(ADMIN), 'viewers', 'X@gmail.com'), { role: 'viewer', addedAt: 2 }));
+  });
+
+  it('stranger can get only their own viewer doc (to learn they are denied)', async () => {
+    await assertSucceeds(getDoc(doc(as(STRANGER), 'viewers', STRANGER)));
+    await assertFails(getDoc(doc(as(STRANGER), 'viewers', GRANDMA)));
+    await assertFails(getDocs(collection(as(STRANGER), 'viewers')));
+  });
+});
+
+describe('members', () => {
+  it('stranger cannot read members', async () => {
+    await assertFails(getDoc(doc(as(STRANGER), 'members', 'm1')));
+  });
+
+  it('unverified email is denied even for an allowlisted address', async () => {
+    await assertFails(getDoc(doc(as(GRANDMA, false), 'members', 'm1')));
+    await assertFails(getDoc(doc(as(ADMIN, false), 'members', 'm1')));
+  });
+
+  it('signed-out user is denied', async () => {
+    await assertFails(getDoc(doc(env.unauthenticatedContext().firestore(), 'members', 'm1')));
+  });
+
+  it('viewer and admin read members', async () => {
+    await assertSucceeds(getDoc(doc(as(GRANDMA), 'members', 'm1')));
+    await assertSucceeds(getDoc(doc(as(ADMIN), 'members', 'm1')));
+  });
+
+  it('viewer can update editable fields', async () => {
+    await assertSucceeds(
+      updateDoc(doc(as(GRANDMA), 'members', 'm1'), {
+        name: 'Анна',
+        phone: '+972 54',
+        home: { address: 'x', lat: 1, lng: 2 },
+      }),
+    );
+  });
+
+  it('viewer cannot change status or placeInfo', async () => {
+    await assertFails(updateDoc(doc(as(GRANDMA), 'members', 'm1'), { status: 'revoked' }));
+    await assertFails(updateDoc(doc(as(GRANDMA), 'members', 'm1'), { placeInfo: { city: 'x' } }));
+  });
+
+  it('viewer cannot set an empty or too long name, or a huge avatar', async () => {
+    await assertFails(updateDoc(doc(as(GRANDMA), 'members', 'm1'), { name: '' }));
+    await assertFails(updateDoc(doc(as(GRANDMA), 'members', 'm1'), { name: 'x'.repeat(61) }));
+    await assertFails(updateDoc(doc(as(GRANDMA), 'members', 'm1'), { avatar: 'data:image/webp;' + 'a'.repeat(140_001) }));
+  });
+
+  it('viewer cannot create members (functions only)', async () => {
+    await assertFails(setDoc(doc(as(GRANDMA), 'members', 'm2'), { name: 'X', status: 'active' }));
+  });
+
+  it('viewer can delete members; stranger cannot', async () => {
+    await assertFails(deleteDoc(doc(as(STRANGER), 'members', 'm1')));
+    await assertSucceeds(deleteDoc(doc(as(GRANDMA), 'members', 'm1')));
+  });
+});
+
+describe('memberSecrets', () => {
+  it('nobody can read or write secrets from a client', async () => {
+    await assertFails(getDoc(doc(as(ADMIN), 'memberSecrets', 'm1')));
+    await assertFails(setDoc(doc(as(ADMIN), 'memberSecrets', 'm1'), { tokenHash: 'y' }));
+  });
+});
+
+describe('places', () => {
+  const place = { name: 'Park', icon: '🌳', lat: 32, lng: 34, radiusM: 150 };
+
+  it('viewer reads, creates, updates and deletes places', async () => {
+    await assertSucceeds(getDocs(collection(as(GRANDMA), 'places')));
+    await assertSucceeds(setDoc(doc(as(GRANDMA), 'places', 'p2'), place));
+    await assertSucceeds(updateDoc(doc(as(GRANDMA), 'places', 'p1'), { radiusM: 300 }));
+    await assertSucceeds(deleteDoc(doc(as(GRANDMA), 'places', 'p1')));
+  });
+
+  it('stranger cannot read or write places', async () => {
+    await assertFails(getDocs(collection(as(STRANGER), 'places')));
+    await assertFails(setDoc(doc(as(STRANGER), 'places', 'p2'), place));
+  });
+
+  it('rejects invalid places', async () => {
+    const db = as(GRANDMA);
+    await assertFails(setDoc(doc(db, 'places', 'p3'), { ...place, radiusM: 10 }));
+    await assertFails(setDoc(doc(db, 'places', 'p3'), { ...place, lat: 91 }));
+    await assertFails(setDoc(doc(db, 'places', 'p3'), { ...place, name: '' }));
+    await assertFails(setDoc(doc(db, 'places', 'p3'), { ...place, extra: true }));
+    const { icon: _icon, ...noIcon } = place;
+    await assertFails(setDoc(doc(db, 'places', 'p3'), noIcon));
+  });
+});

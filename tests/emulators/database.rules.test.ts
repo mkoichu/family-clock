@@ -1,0 +1,66 @@
+import { readFileSync } from 'node:fs';
+import {
+  assertFails,
+  assertSucceeds,
+  initializeTestEnvironment,
+  type RulesTestEnvironment,
+} from '@firebase/rules-unit-testing';
+import { afterAll, beforeAll, beforeEach, describe, it } from 'vitest';
+
+const ADMIN = 'michaelkoichu@gmail.com';
+const GRANDMA = 'lkoichu@gmail.com';
+
+let env: RulesTestEnvironment;
+const as = (email: string, verified = true) =>
+  env.authenticatedContext(email, { email, email_verified: verified }).database();
+
+beforeAll(async () => {
+  env = await initializeTestEnvironment({
+    projectId: 'demo-family-clock',
+    database: { rules: readFileSync('database.rules.json', 'utf8') },
+  });
+});
+afterAll(() => env.cleanup());
+
+beforeEach(async () => {
+  await env.clearDatabase();
+  await env.withSecurityRulesDisabled(async (ctx) => {
+    await ctx.database().ref().set({
+      locations: { m1: { lat: 32, lng: 34, tst: 1 } },
+      viewerMirror: { 'lkoichu@gmail,com': true },
+    });
+  });
+});
+
+describe('locations', () => {
+  it('mirrored viewer reads locations', async () => {
+    await assertSucceeds(as(GRANDMA).ref('locations').get());
+  });
+
+  it('admin reads locations without a mirror entry', async () => {
+    await assertSucceeds(as(ADMIN).ref('locations').get());
+  });
+
+  it('stranger and unverified viewer cannot read', async () => {
+    await assertFails(as('stranger@gmail.com').ref('locations').get());
+    await assertFails(as(GRANDMA, false).ref('locations').get());
+    await assertFails(env.unauthenticatedContext().database().ref('locations').get());
+  });
+
+  it('a dotted look-alike email does not match the mirror key', async () => {
+    // 'lkoichu@gmail,com' mirror must not be matched by e.g. 'lkoichu@gmailxcom'.
+    await assertFails(as('lkoichu@gmailxcom').ref('locations').get());
+  });
+
+  it('no client can write locations', async () => {
+    await assertFails(as(ADMIN).ref('locations/m1').set({ lat: 0, lng: 0, tst: 2 }));
+    await assertFails(as(GRANDMA).ref('locations/m1').set({ lat: 0, lng: 0, tst: 2 }));
+  });
+});
+
+describe('viewerMirror', () => {
+  it('is not readable or writable by clients', async () => {
+    await assertFails(as(ADMIN).ref('viewerMirror').get());
+    await assertFails(as(GRANDMA).ref('viewerMirror/x').set(true));
+  });
+});
