@@ -9,10 +9,12 @@ import { deleteApp, initializeApp, type FirebaseApp } from 'firebase/app';
 import { connectAuthEmulator, getAuth, GoogleAuthProvider, signInWithCredential } from 'firebase/auth';
 import { connectFunctionsEmulator, getFunctions, httpsCallable } from 'firebase/functions';
 
+import { FUNCTIONS_REGION } from '@family-clock/shared';
+
 export const PROJECT_ID = 'demo-family-clock';
 export const ADMIN = 'michaelkoichu@gmail.com';
 export const GRANDMA = 'lkoichu@gmail.com';
-export const FUNCTIONS_URL = `http://127.0.0.1:5001/${PROJECT_ID}/us-central1`;
+export const FUNCTIONS_URL = `http://127.0.0.1:5001/${PROJECT_ID}/europe-west1`;
 
 const admin =
   getAdminApps()[0] ??
@@ -35,7 +37,7 @@ export async function client(email?: string, verified = true) {
     const idToken = JSON.stringify({ sub: email, email, email_verified: verified });
     await signInWithCredential(auth, GoogleAuthProvider.credential(idToken));
   }
-  const fns = getFunctions(app);
+  const fns = getFunctions(app, FUNCTIONS_REGION);
   connectFunctionsEmulator(fns, '127.0.0.1', 5001);
   return { call: <Req, Res>(name: string) => httpsCallable<Req, Res>(fns, name) };
 }

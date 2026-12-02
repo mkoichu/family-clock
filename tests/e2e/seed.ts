@@ -9,7 +9,7 @@ export const ADMIN = 'michaelkoichu@gmail.com';
 export const GRANDMA = 'lkoichu@gmail.com';
 export const TOKEN = 'e2e_token_'.padEnd(43, 'x');
 export const HOME = { address: 'Дом Ани', lat: 32.0, lng: 34.8 };
-const FUNCTIONS = `http://127.0.0.1:5001/${PROJECT_ID}/us-central1`;
+const FUNCTIONS = `http://127.0.0.1:5001/${PROJECT_ID}/europe-west1`;
 
 const app =
   getApps()[0] ??
