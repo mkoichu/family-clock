@@ -70,14 +70,13 @@ export function ClockFace({ dial, labels, hands, onSelect }: Props) {
       {dial.map((slot, i) => {
         const angle = i * step;
         const label = labels[slotKey(slot)] ?? { icon: '✦', text: '' };
-        const iconPos = polar(angle, 385);
-        const textPos = polar(angle, 330);
+        const pos = polar(angle, 368); // icon stacked above its label at one point on the rim
         const sep = polar(angle + step / 2, 400);
         return (
           <g key={slotKey(slot)} className="clock-slot">
             <text
-              x={iconPos.x}
-              y={iconPos.y}
+              x={pos.x}
+              y={pos.y - 26}
               className="slot-icon"
               textAnchor="middle"
               dominantBaseline="central"
@@ -85,8 +84,8 @@ export function ClockFace({ dial, labels, hands, onSelect }: Props) {
               {label.icon}
             </text>
             <text
-              x={textPos.x}
-              y={textPos.y}
+              x={pos.x}
+              y={pos.y + 26}
               className="slot-text"
               textAnchor="middle"
               dominantBaseline="central"
@@ -101,7 +100,7 @@ export function ClockFace({ dial, labels, hands, onSelect }: Props) {
       })}
 
       {hands.map((hand, i) => {
-        const len = 250 - (i % 3) * 45;
+        const len = 200 - (i % 3) * 35; // head + name tag stay inside the rim labels (r ≥ 330)
         const color = HAND_COLORS[i % HAND_COLORS.length]!;
         const tipY = C - len;
         return (

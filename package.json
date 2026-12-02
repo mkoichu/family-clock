@@ -20,7 +20,7 @@
     "test:emulators": "node scripts/ensure-emulator-secrets.mjs && npm run build -w functions && firebase emulators:exec --only auth,firestore,database,functions \"vitest run --project emulators\"",
     "e2e": "node scripts/ensure-emulator-secrets.mjs && npm run build -w functions && firebase emulators:exec --only auth,firestore,database,functions \"playwright test -c tests/e2e/playwright.config.ts\"",
     "regression": "node scripts/regression/run.mjs",
-    "deploy": "npm run build && firebase deploy"
+    "deploy": "npm run build && firebase deploy --project prod"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",

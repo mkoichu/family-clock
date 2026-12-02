@@ -601,11 +601,11 @@ hr {
   user-select: none;
 }
 .slot-icon {
-  font-size: 54px;
+  font-size: 46px;
 }
 .slot-text {
   font-family: var(--font-display);
-  font-size: 34px;
+  font-size: 30px;
   font-weight: 700;
   fill: var(--color-navy);
 }

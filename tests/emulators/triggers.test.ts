@@ -29,3 +29,25 @@ describe('cleanupDeletedMember', () => {
     ).toBe(true);
   });
 });
+
+describe('triggers act on current state (events may arrive late or out of order)', () => {
+  it('a viewer deleted and immediately re-added keeps the mirror', async () => {
+    const viewer = adminDb.doc('viewers/c.d@gmail.com');
+    const mirror = adminRtdb.ref('viewerMirror/c,d@gmail,com');
+    await viewer.set({ role: 'viewer', addedAt: 1 });
+    expect(await eventually(async () => (await mirror.get()).exists())).toBe(true);
+    await viewer.delete();
+    await viewer.set({ role: 'viewer', addedAt: 2 });
+    await new Promise((r) => setTimeout(r, 3000)); // let both events run
+    expect((await mirror.get()).exists()).toBe(true);
+  });
+
+  it('a member deleted and immediately re-created keeps its new secret', async () => {
+    await adminDb.doc('members/m2').set({ name: 'A', status: 'active' });
+    await adminDb.doc('members/m2').delete();
+    await adminDb.doc('members/m2').set({ name: 'A', status: 'active' });
+    await adminDb.doc('memberSecrets/m2').set({ tokenHash: 'new' });
+    await new Promise((r) => setTimeout(r, 3000));
+    expect((await adminDb.doc('memberSecrets/m2').get()).get('tokenHash')).toBe('new');
+  });
+});

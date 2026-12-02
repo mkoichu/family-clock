@@ -1,1 +1,6 @@
-{ "projects": { "default": "demo-family-clock" } }
+{
+  "projects": {
+    "default": "demo-family-clock",
+    "prod": "family-clock-71a68"
+  }
+}

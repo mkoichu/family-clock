@@ -1,0 +1,33 @@
+import { defineConfig, devices } from '@playwright/test';
+
+// Runs inside `firebase emulators:exec` (see `npm run e2e`), so the emulators are already up.
+export default defineConfig({
+  testDir: '.',
+  fullyParallel: false,
+  workers: 1, // one shared emulator state
+  retries: 0,
+  timeout: 30_000,
+  expect: { timeout: 8_000 },
+  reporter: [['list'], ['json', { outputFile: '../../reports/raw/e2e.json' }]],
+  use: {
+    baseURL: 'http://127.0.0.1:5173',
+    locale: 'ru-RU',
+    trace: 'retain-on-failure',
+    screenshot: 'only-on-failure',
+  },
+  projects: [
+    { name: 'desktop', use: { ...devices['Desktop Chrome'] } },
+    { name: 'mobile', use: { ...devices['Pixel 7'] } },
+  ],
+  webServer: {
+    command: 'npm run dev -w apps/web -- --host 127.0.0.1 --port 5173 --strictPort',
+    cwd: '../..',
+    url: 'http://127.0.0.1:5173',
+    reuseExistingServer: false,
+    env: {
+      VITE_USE_EMULATORS: 'true',
+      VITE_MAP_PROVIDER: 'stub',
+      VITE_FIREBASE_PROJECT_ID: 'demo-family-clock',
+    },
+  },
+});

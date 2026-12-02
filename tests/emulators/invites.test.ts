@@ -123,3 +123,15 @@ describe('respondInvite', () => {
     expect((await adminDb.doc(`members/${m.memberId}`).get()).get('status')).toBe('invited');
   });
 });
+
+describe('respondInvite concurrency', () => {
+  it('concurrent info calls for the same member all succeed', async () => {
+    const m = await createAs(GRANDMA, { name: 'Аня' });
+    for (let round = 0; round < 5; round++) {
+      const results = await Promise.allSettled(
+        Array.from({ length: 4 }, () => respond(m.memberId, m.token, 'info')),
+      );
+      expect(results.map((r) => r.status)).toEqual(['fulfilled', 'fulfilled', 'fulfilled', 'fulfilled']);
+    }
+  });
+});
