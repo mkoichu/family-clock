@@ -587,3 +587,58 @@ hr {
   font-size: 30px;
   filter: drop-shadow(0 2px 3px rgb(0 0 0 / 0.4));
 }
+
+/* Clock */
+.clock-page {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+.clock-face {
+  width: min(100%, calc(100dvh - 210px));
+  min-width: 300px;
+  height: auto;
+  user-select: none;
+}
+.slot-icon {
+  font-size: 54px;
+}
+.slot-text {
+  font-family: var(--font-display);
+  font-size: 34px;
+  font-weight: 700;
+  fill: var(--color-navy);
+}
+.slot-star {
+  font-size: 22px;
+  fill: var(--color-gold-dark);
+}
+.clock-hand {
+  cursor: pointer;
+  transform-box: view-box;
+  transform-origin: 500px 500px;
+  transition: transform 1.5s cubic-bezier(0.68, -0.35, 0.27, 1.35);
+  filter: drop-shadow(0 4px 4px rgb(0 0 0 / 0.35));
+}
+.clock-hand:focus-visible {
+  outline: none;
+}
+.clock-hand:focus-visible circle {
+  stroke: #fff;
+  stroke-width: 8;
+}
+.hand-head {
+  transform-box: view-box;
+  transition: transform 1.5s cubic-bezier(0.68, -0.35, 0.27, 1.35);
+}
+.hand-initials {
+  font-family: var(--font-display);
+  font-size: 38px;
+  font-weight: 700;
+  fill: #fff;
+}
+.hand-name {
+  font-size: 24px;
+  font-weight: 700;
+  fill: #fff;
+}
