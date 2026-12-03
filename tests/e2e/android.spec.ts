@@ -78,8 +78,8 @@ test('real Chrome on Android: sign in, family views, then join and connect OwnTr
   await page.getByRole('button', { name: /Места/ }).click(); // the mode is remembered per device
   await expect(page.getByRole('button', { name: 'Аня Койху — Дома' })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Лена — За границей' })).toBeVisible();
-  await page.getByRole('button', { name: /Адреса/ }).click();
-  await expect(page.getByRole('button', { name: /Лена — Италия, Рим · Колизей/ })).toBeVisible();
+  await page.getByRole('button', { name: /Города/ }).click();
+  await expect(page.getByRole('button', { name: /Лена — Италия, Рим/ })).toBeVisible();
   await shot(page, 'clock');
   await page.getByRole('link', { name: 'Настройки' }).click();
   await expect(page.getByRole('link', { name: /Назад/ })).toBeVisible();

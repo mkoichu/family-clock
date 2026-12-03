@@ -1,4 +1,4 @@
-import { haversineMeters, resolveSlot, type Place } from '@family-clock/shared';
+import { resolveSlot, type Place } from '@family-clock/shared';
 import type { TFunction } from 'i18next';
 import { relativeTime } from '../../i18n';
 import type { FamilyEntry } from '../data/family';
@@ -25,32 +25,17 @@ export interface ClockHand {
 }
 
 const HOME_COUNTRY = 'IL';
-/** Cached place info this far from the current fix is stale for the place name; the city still holds. */
-const PLACE_INFO_RADIUS_M = 300;
-/** More slots than this and the rim gets cramped: "elsewhere" slots merge into cities. */
-const MAX_SLOTS = 12;
-const LENGTHS = [245, 180, 115]; // neighbours in a slot sit at different depths, so heads rarely cover each other
-/** Hands sharing a slot spread over at most this fraction of the slot, and never closer than SPREAD_DEG. */
-const SPREAD_SHARE = 0.85;
-const SPREAD_DEG = 26;
+const LENGTHS = [235, 175, 115]; // neighbours in a slot sit at different depths, so heads rarely cover each other
+/** Hands sharing a slot fan out this far apart, staying grouped around their place. */
+const SPREAD_DEG = 15;
 
-function elsewhere(entry: FamilyEntry, withPlace: boolean, t: TFunction): DialSlot {
+/** Cities mode: the city, with the country when abroad. */
+function city(entry: FamilyEntry, t: TFunction): DialSlot {
   const info = entry.member.placeInfo;
-  const loc = entry.location!;
-  const near = info && haversineMeters(info, loc) <= PLACE_INFO_RADIUS_M;
-  const abroad = !!info?.countryCode && info.countryCode !== HOME_COUNTRY;
-  const area = abroad ? [info?.country, info?.city].filter(Boolean).join(', ') : (info?.city ?? '');
-  const place = withPlace && near ? info?.placeName : undefined;
-  const lines = [area, place].filter((s): s is string => !!s);
-  if (lines.length === 0) {
-    return slot('somewhere', '🧭', t('slots.somewhere'));
-  }
-  return {
-    key: `at:${abroad ? info!.countryCode : ''}|${area}|${place ?? ''}`,
-    icon: abroad ? '✈️' : place ? '📍' : '🏙️',
-    lines,
-    title: lines.join(' · '),
-  };
+  if (!info?.city && !info?.country) return slot('somewhere', '🧭', t('slots.somewhere'));
+  const abroad = !!info.countryCode && info.countryCode !== HOME_COUNTRY;
+  const text = abroad ? [info.country, info.city].filter(Boolean).join(', ') : (info.city ?? info.country!);
+  return slot(`city:${text}`, abroad ? '✈️' : '🏙️', text);
 }
 
 export type ClockMode = 'places' | 'world';
@@ -75,9 +60,10 @@ function placesDial(places: Place[], t: TFunction): DialSlot[] {
 
 /**
  * Each member's slot key (as of their last fix) and the dial that holds them. Places mode: home, work,
- * special places, else somewhere / abroad. World mode: the real country, city and place for everyone.
+ * special places, else somewhere / abroad. Cities mode: everyone's city (and country
+ * when abroad). Only places where someone is appear on the dial.
  */
-function assign(entries: FamilyEntry[], places: Place[], t: TFunction, mode: ClockMode, withPlace: boolean) {
+function assign(entries: FamilyEntry[], places: Place[], t: TFunction, mode: ClockMode) {
   const extra = new Map<string, DialSlot>();
   const add = (s: DialSlot) => (extra.set(s.key, s), s.key);
   const keys = entries.map((e) => {
@@ -87,7 +73,7 @@ function assign(entries: FamilyEntry[], places: Place[], t: TFunction, mode: Clo
       const lines = city ? [head, `(${city})`] : [head];
       return add({ key: `transit:${lines.join('|')}`, icon: '🚗', lines, title: lines.join(' ') });
     }
-    if (mode === 'world') return add(elsewhere(e, withPlace, t));
+    if (mode === 'world') return add(city(e, t));
     // Where they were at the fix time, so a stale member still points at where they were last seen.
     const s = resolveSlot(e.member, e.location, places, e.location.tst * 1000);
     if (s.kind === 'home' || s.kind === 'work') return s.kind;
@@ -97,10 +83,14 @@ function assign(entries: FamilyEntry[], places: Place[], t: TFunction, mode: Clo
       ? add(slot('abroad', '✈️', t('slots.abroad')))
       : add(slot('somewhere', '🧭', t('slots.somewhere')));
   });
-  const dial = mode === 'places' ? placesDial(places, t) : [];
+  const used = new Set(keys);
+  const dial = mode === 'places' ? placesDial(places, t).filter((s) => used.has(s.key)) : [];
   const sortedExtra = [...extra.values()].sort((a, b) => a.title.localeCompare(b.title));
   const unavailable = keys.includes('unavailable') ? [slot('unavailable', '❓', t('slots.unavailable'))] : [];
-  return { dial: [...dial, ...sortedExtra, ...unavailable], keys };
+  // "Unavailable" goes to the bottom of the evenly spaced dial: exactly 6 o'clock when the count is even.
+  const others = [...dial, ...sortedExtra];
+  const bottom = Math.floor((others.length + unavailable.length) / 2);
+  return { dial: [...others.slice(0, bottom), ...unavailable, ...others.slice(bottom)], keys };
 }
 
 export function buildClock(
@@ -110,8 +100,7 @@ export function buildClock(
   nowMs: number,
   mode: ClockMode = 'places',
 ) {
-  let { dial, keys } = assign(entries, places, t, mode, true);
-  if (dial.length > MAX_SLOTS) ({ dial, keys } = assign(entries, places, t, mode, false));
+  const { dial, keys } = assign(entries, places, t, mode);
 
   const step = 360 / dial.length;
   const groups = new Map<string, number[]>();
@@ -122,7 +111,7 @@ export function buildClock(
     const slotOf = dial.find((s) => s.key === key)!;
     const group = groups.get(key)!;
     const k = group.indexOf(i);
-    const spread = Math.min(step * SPREAD_SHARE, (group.length - 1) * SPREAD_DEG);
+    const spread = Math.min(step * 0.8, (group.length - 1) * SPREAD_DEG); // a crowd never spills into the next slot
     const offset = group.length > 1 ? (k / (group.length - 1) - 0.5) * spread : 0;
     const seen =
       e.location && e.stale

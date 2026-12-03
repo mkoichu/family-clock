@@ -19,7 +19,7 @@ test('the clock: Unavailable before any data, Home after a post at home, in both
   const hand = page.getByRole('button', { name: 'Аня Койху — Дома' });
   await expect(hand).toHaveAttribute('style', /rotate\(0deg\)/, { timeout: 3_000 });
   // Addresses: the real city instead of "Home"; none is looked up in the emulator, so "Somewhere".
-  await page.getByRole('button', { name: /Адреса/ }).click();
+  await page.getByRole('button', { name: /Города/ }).click();
   await expect(page.getByRole('button', { name: 'Аня Койху — Где-то' })).toBeVisible();
   await expect(page.locator('text.slot-text', { hasText: 'Дома' })).toHaveCount(0);
   // Driving north-east at 90 km/h: "on the road" with the direction, in either mode.

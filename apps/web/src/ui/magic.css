@@ -1,0 +1,177 @@
+/*
+ * The magic layer: antique paper, a starry header, gold trim, soft glows and gentle motion.
+ * Decoration only: text colours and sizes stay those of tokens.css, so everything reads as before.
+ */
+
+/* Old paper: a faint grain and a warm sepia vignette */
+body {
+  background:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0.35 0 0 0 0 0.25 0 0 0 0 0.1 0 0 0 0.09 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E"),
+    radial-gradient(ellipse at center, transparent 55%, rgb(120 80 30 / 0.16) 100%),
+    radial-gradient(circle at 20% 10%, rgb(255 255 255 / 0.5), transparent 40%),
+    radial-gradient(circle at 80% 90%, rgb(201 162 39 / 0.12), transparent 45%), var(--color-parchment);
+  background-attachment: fixed;
+}
+
+/* Night-sky header and tab bar, with a double gold rule */
+.shell-header,
+.tab-bar {
+  background:
+    radial-gradient(1.5px 1.5px at 12% 30%, #fff8 50%, transparent),
+    radial-gradient(1px 1px at 28% 70%, #fff6 50%, transparent),
+    radial-gradient(1.5px 1.5px at 47% 25%, #ffe9a8aa 50%, transparent),
+    radial-gradient(1px 1px at 63% 65%, #fff6 50%, transparent),
+    radial-gradient(1.5px 1.5px at 81% 35%, #fff8 50%, transparent),
+    radial-gradient(1px 1px at 92% 75%, #ffe9a8aa 50%, transparent),
+    linear-gradient(180deg, #15213c, var(--color-navy));
+}
+.shell-header {
+  box-shadow:
+    0 2px 0 #8a6d12,
+    0 6px 14px rgb(27 42 74 / 0.35);
+}
+.tab-bar {
+  box-shadow: 0 -2px 0 #8a6d12;
+}
+.home-link {
+  color: #f6e3a1;
+  text-shadow: 0 0 14px rgb(255 214 120 / 0.45);
+}
+.shell-header h1 > a > span:first-child,
+.hero-clock {
+  animation: glow 4s ease-in-out infinite;
+}
+
+/* Gold-trimmed parchment cards and dialogs */
+.card,
+.dialog {
+  background: linear-gradient(180deg, #fffaf0, #f8efd9);
+  box-shadow:
+    inset 0 0 0 1px rgb(201 162 39 / 0.45),
+    inset 0 0 24px rgb(160 120 50 / 0.08),
+    var(--shadow);
+}
+.dialog[open] {
+  animation: appear 0.35s ease-out;
+}
+.dialog::backdrop {
+  background: radial-gradient(circle, rgb(27 42 74 / 0.45), rgb(10 16 32 / 0.7));
+  backdrop-filter: blur(2px);
+}
+main h2::before {
+  content: '✦ ';
+  color: var(--color-gold-dark);
+  font-size: 0.7em;
+  vertical-align: 0.15em;
+}
+.dialog-header h2::before {
+  content: none;
+}
+
+/* Brass buttons with a slow shimmer on hover */
+.big-button.primary {
+  position: relative;
+  overflow: hidden;
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.15),
+    0 0 0 1px #8a6d12,
+    var(--shadow);
+}
+.big-button.primary::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(110deg, transparent 35%, rgb(255 230 160 / 0.35) 50%, transparent 65%);
+  transform: translateX(-120%);
+  pointer-events: none;
+}
+.big-button.primary:hover::after {
+  transition: transform 0.9s ease;
+  transform: translateX(120%);
+}
+.big-button:hover {
+  box-shadow:
+    0 0 0 1px var(--color-gold),
+    0 0 16px rgb(201 162 39 / 0.45),
+    var(--shadow);
+}
+.tab[aria-current='page'] {
+  background: linear-gradient(180deg, #e9c75a, var(--color-gold));
+  box-shadow: 0 0 14px rgb(255 214 120 / 0.55);
+}
+.tab[aria-current='page'] .tab-icon {
+  animation: bob 0.5s ease-out;
+}
+
+/* Pages appear like ink soaking into paper */
+.shell-main > * {
+  animation: ink 0.3s ease-out;
+}
+
+/* The clock: a warm aura, twinkling stars between the places */
+.clock-face {
+  filter: drop-shadow(0 0 18px rgb(201 162 39 / 0.35));
+}
+.slot-star {
+  animation: twinkle 3s ease-in-out infinite;
+}
+.clock-slot:nth-child(3n) .slot-star {
+  animation-delay: 1s;
+}
+.clock-slot:nth-child(3n + 1) .slot-star {
+  animation-delay: 2s;
+}
+
+/* Sparks from a tap (lib/sparkle.ts) */
+.sparkle {
+  position: fixed;
+  z-index: 1000;
+  pointer-events: none;
+  color: #e9c75a;
+  font-size: 14px;
+  text-shadow: 0 0 6px #ffd978;
+  transform: translate(-50%, -50%);
+  animation: spark 0.7s ease-out forwards;
+}
+
+@keyframes glow {
+  50% {
+    filter: drop-shadow(0 0 10px rgb(255 214 120 / 0.7));
+  }
+}
+@keyframes appear {
+  from {
+    opacity: 0;
+    transform: translateY(12px) scale(0.98);
+  }
+}
+@keyframes ink {
+  from {
+    opacity: 0.4;
+  }
+}
+@keyframes bob {
+  40% {
+    transform: translateY(-5px) scale(1.12);
+  }
+}
+@keyframes twinkle {
+  50% {
+    opacity: 0.25;
+  }
+}
+@keyframes spark {
+  to {
+    opacity: 0;
+    transform: translate(calc(-50% + var(--dx)), calc(-50% + var(--dy))) scale(0.4);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation: none !important;
+    transition: none !important;
+  }
+}

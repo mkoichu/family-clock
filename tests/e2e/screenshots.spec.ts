@@ -41,7 +41,7 @@ test('capture the main screens', async ({ page }, info) => {
   await postOwnTracks('m1', TOKEN, 32.0, 34.8); // Аня at home
 
   const shot = (name: string) =>
-    page.screenshot({ path: `reports/screenshots/${info.project.name}-${name}.png` });
+    page.screenshot({ path: `reports/screenshots/${info.project.name}-${name}.png`, animations: 'disabled' });
   await page.goto('/');
   await shot('login');
   await login(page, GRANDMA);
@@ -51,7 +51,7 @@ test('capture the main screens', async ({ page }, info) => {
   await page.getByRole('link', { name: /Часы/ }).click();
   await page.waitForTimeout(2000); // let the hands finish swinging
   await shot('clock');
-  await page.getByRole('button', { name: /Адреса/ }).click();
+  await page.getByRole('button', { name: /Города/ }).click();
   await page.waitForTimeout(2000);
   await shot('clock-world');
   await page.getByRole('button', { name: /^Вера/ }).hover({ force: true }); // a crowded hand pops up over its neighbours

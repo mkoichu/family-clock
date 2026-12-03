@@ -8,7 +8,7 @@ import { MemberEditor } from '../members/MemberEditor';
 import { ClockFace } from './ClockFace';
 import { buildClock } from './model';
 
-/** Per-device: the clock shows real addresses (country, city, place) instead of the family's places. */
+/** Per-device: the clock shows cities (with the country when abroad) instead of the family's places. */
 export const CLOCK_WORLD = 'clockWorld';
 
 export function ClockPage() {
@@ -33,7 +33,7 @@ export function ClockPage() {
           {t('clock.modePlaces')}
         </BigButton>
         <BigButton
-          icon="🌍"
+          icon="🏙️"
           variant={world ? 'primary' : 'secondary'}
           aria-pressed={world}
           onClick={() => setPref(CLOCK_WORLD, true)}

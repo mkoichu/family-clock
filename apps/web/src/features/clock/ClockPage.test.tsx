@@ -37,7 +37,7 @@ describe('ClockPage', () => {
     expect(screen.getAllByText('Где-то').length).toBeGreaterThan(0);
   });
 
-  it('a toggle switches between the family places and real addresses, and remembers it', async () => {
+  it('a toggle switches between the family places and cities, and remembers it', async () => {
     localStorage.clear();
     const { unmount } = renderWithFamily(<ClockPage />, {
       members: [anya],
@@ -45,15 +45,16 @@ describe('ClockPage', () => {
       locations: { a: fresh(31, 34) },
     });
     expect(screen.getByRole('button', { name: /Места/ })).toHaveAttribute('aria-pressed', 'true');
-    expect(screen.getByText('Пляж', { selector: 'text' })).toBeInTheDocument();
-    await userEvent.click(screen.getByRole('button', { name: /Адреса/ }));
-    expect(screen.getByRole('button', { name: /Адреса/ })).toHaveAttribute('aria-pressed', 'true');
+    expect(screen.getByText('Дома', { selector: 'text' })).toBeInTheDocument();
+    expect(screen.queryByText('Пляж', { selector: 'text' })).toBeNull(); // nobody there: not on the dial
+    await userEvent.click(screen.getByRole('button', { name: /Города/ }));
+    expect(screen.getByRole('button', { name: /Города/ })).toHaveAttribute('aria-pressed', 'true');
     expect(screen.queryByText('Пляж', { selector: 'text' })).toBeNull();
     expect(screen.queryByText('Дома', { selector: 'text' })).toBeNull();
-    expect(screen.getByText('Где-то', { selector: 'text' })).toBeInTheDocument(); // no address looked up yet
+    expect(screen.getByText('Где-то', { selector: 'text' })).toBeInTheDocument(); // no city looked up yet
     unmount();
     renderWithFamily(<ClockPage />, { members: [anya], places: [beach], locations: { a: fresh(31, 34) } });
-    expect(screen.getByRole('button', { name: /Адреса/ })).toHaveAttribute('aria-pressed', 'true');
+    expect(screen.getByRole('button', { name: /Города/ })).toHaveAttribute('aria-pressed', 'true');
     localStorage.clear();
   });
 

@@ -104,7 +104,7 @@ export function ClockFace({ dial, hands, onSelect }: Props) {
 
       {dial.map((slot, i) => {
         const angle = i * step;
-        const pos = polar(angle, 340);
+        const pos = polar(angle, 352);
         const sep = polar(angle + step / 2, 375);
         const top0 = pos.y - (slot.lines.length > 1 ? 40 : 26);
         return (
