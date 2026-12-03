@@ -79,5 +79,10 @@ export const respondInvite = onCall(opts, async (req) => {
     await rtdb()
       .ref()
       .update({ [`locations/${memberId}`]: null, [`placeInfo/${memberId}`]: null });
+  if (result.status === 'active') {
+    // Lets the join page confirm the phone is really sending, or keep showing the setup steps.
+    const tst = (await rtdb().ref(`locations/${memberId}/tst`).get()).val() as number | null;
+    if (tst) return { ...result, lastSeen: tst * 1000 };
+  }
   return result;
 });

@@ -13,7 +13,7 @@ const parseViewer = (id: string): Viewer => ({ email: id, role: 'viewer' });
 
 export function ViewersPage() {
   const { isAdmin } = useAuth();
-  if (!isAdmin) return <Navigate to="/list" replace />;
+  if (!isAdmin) return <Navigate to="/clock" replace />;
   return <ViewersAdmin />;
 }
 

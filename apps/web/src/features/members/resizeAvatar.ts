@@ -27,12 +27,28 @@ function makeCanvas(size: number) {
   };
 }
 
-/** Center-crops a photo to a `size`² WebP (JPEG where WebP encoding is unsupported) data URL ≤ 100 KB. */
-export async function resizeAvatar(file: Blob, size = 256): Promise<string> {
+export interface CropArea {
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+}
+
+/**
+ * Crops a photo (to `crop`, in image pixels; default: the centered square) into a `size`² WebP
+ * (JPEG where WebP encoding is unsupported) data URL ≤ 100 KB.
+ */
+export async function resizeAvatar(file: Blob, size = 256, crop?: CropArea): Promise<string> {
   const bmp = await createImageBitmap(file);
   const side = Math.min(bmp.width, bmp.height);
+  const { x, y, width, height } = crop ?? {
+    x: (bmp.width - side) / 2,
+    y: (bmp.height - side) / 2,
+    width: side,
+    height: side,
+  };
   const { ctx, encode } = makeCanvas(size);
-  ctx.drawImage(bmp, (bmp.width - side) / 2, (bmp.height - side) / 2, side, side, 0, 0, size, size);
+  ctx.drawImage(bmp, x, y, width, height, 0, 0, size, size);
   bmp.close();
   let blob: Blob;
   let quality = 0.9;

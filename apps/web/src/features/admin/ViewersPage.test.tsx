@@ -31,7 +31,7 @@ const renderAs = (isAdmin: boolean) =>
       <MemoryRouter initialEntries={['/admin']}>
         <Routes>
           <Route path="/admin" element={<ViewersPage />} />
-          <Route path="/list" element={<p>list page</p>} />
+          <Route path="/clock" element={<p>clock page</p>} />
         </Routes>
       </MemoryRouter>
     </AuthContext.Provider>,
@@ -43,9 +43,9 @@ beforeEach(() => {
 });
 
 describe('ViewersPage', () => {
-  it('is hidden from non-admins, who are redirected to the list', () => {
+  it('is hidden from non-admins, who are redirected to the clock', () => {
     renderAs(false);
-    expect(screen.getByText('list page')).toBeInTheDocument();
+    expect(screen.getByText('clock page')).toBeInTheDocument();
   });
 
   it('shows the admin row without a remove control', () => {

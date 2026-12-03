@@ -29,7 +29,7 @@ export function AppRoutes() {
         <Route path="/places" element={<PlacesPage />} />
         <Route path="/admin" element={<ViewersPage />} />
         <Route path="/settings" element={<SettingsPage />} />
-        <Route path="*" element={<Navigate to="/list" replace />} />
+        <Route path="*" element={<Navigate to="/clock" replace />} />
       </Route>
     </Routes>
   );

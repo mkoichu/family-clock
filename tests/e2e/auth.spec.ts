@@ -12,9 +12,9 @@ test('a stranger sees "no access" and can sign out', async ({ page }) => {
 
 test('grandma stays signed in across reloads until she signs out', async ({ page }) => {
   await login(page, GRANDMA);
-  await expect(page.getByRole('heading', { name: 'Семья' })).toBeVisible();
+  await expect(page.getByRole('img', { name: 'Семейные часы' })).toBeVisible();
   await page.reload();
-  await expect(page.getByRole('heading', { name: 'Семья' })).toBeVisible();
+  await expect(page.getByRole('img', { name: 'Семейные часы' })).toBeVisible();
   await page.getByRole('link', { name: 'Настройки' }).click();
   await page.getByRole('button', { name: /Выйти/ }).click();
   await expect(page.getByRole('button', { name: /Войти через Google/ })).toBeVisible();

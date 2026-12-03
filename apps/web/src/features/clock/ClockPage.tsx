@@ -8,17 +8,17 @@ import { MemberEditor } from '../members/MemberEditor';
 import { ClockFace } from './ClockFace';
 import { buildClock } from './model';
 
-/** Per-device: the clock shows place types (home, work, abroad…) instead of specific places. */
-export const CLOCK_TYPES = 'clockTypes';
+/** Per-device: the clock shows real addresses (country, city, place) instead of the family's places. */
+export const CLOCK_WORLD = 'clockWorld';
 
 export function ClockPage() {
   const { t } = useTranslation();
   const { entries, places, now } = useFamily();
   const [editing, setEditing] = useState<Member | null>(null);
-  const types = usePref(CLOCK_TYPES);
+  const world = usePref(CLOCK_WORLD);
   const { dial, hands } = useMemo(
-    () => buildClock(entries, places, t, now, types ? 'types' : 'places'),
-    [entries, places, t, now, types],
+    () => buildClock(entries, places, t, now, world ? 'world' : 'places'),
+    [entries, places, t, now, world],
   );
 
   return (
@@ -26,19 +26,19 @@ export function ClockPage() {
       <div className="button-row clock-mode" role="group" aria-label={t('clock.modeLabel')}>
         <BigButton
           icon="📍"
-          variant={types ? 'secondary' : 'primary'}
-          aria-pressed={!types}
-          onClick={() => setPref(CLOCK_TYPES, false)}
+          variant={world ? 'secondary' : 'primary'}
+          aria-pressed={!world}
+          onClick={() => setPref(CLOCK_WORLD, false)}
         >
           {t('clock.modePlaces')}
         </BigButton>
         <BigButton
-          icon="🏷️"
-          variant={types ? 'primary' : 'secondary'}
-          aria-pressed={types}
-          onClick={() => setPref(CLOCK_TYPES, true)}
+          icon="🌍"
+          variant={world ? 'primary' : 'secondary'}
+          aria-pressed={world}
+          onClick={() => setPref(CLOCK_WORLD, true)}
         >
-          {t('clock.modeTypes')}
+          {t('clock.modeWorld')}
         </BigButton>
       </div>
       <ClockFace

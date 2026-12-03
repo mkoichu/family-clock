@@ -36,3 +36,8 @@ it('center-crops to a 256px square WebP data URL of at most 100 KB', async () =>
   expect(bytes).toBeLessThanOrEqual(100_000);
   expect(qualities[0]).toBeGreaterThan(qualities.at(-1)!);
 });
+
+it('uses the area the person framed in the cropper', async () => {
+  await resizeAvatar(new File(['x'], 'p.jpg'), 256, { x: 100, y: 200, width: 1200, height: 1200 });
+  expect(drawImage).toHaveBeenCalledWith(expect.anything(), 100, 200, 1200, 1200, 0, 0, 256, 256);
+});

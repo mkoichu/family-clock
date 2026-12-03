@@ -106,6 +106,8 @@ describe('placeInputSchema', () => {
     expect(placeInputSchema.safeParse({ ...ok, name: 'x'.repeat(41) }).success).toBe(false);
   });
 
+  it('accepts any emoji from the library, even a skin-toned family', () =>
+    expect(placeInputSchema.safeParse({ ...ok, icon: '👨🏻‍👩🏻‍👧🏻‍👦🏻' }).success).toBe(true));
   it('rejects empty icon', () => expect(placeInputSchema.safeParse({ ...ok, icon: '' }).success).toBe(false));
 });
 

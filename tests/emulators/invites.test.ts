@@ -88,6 +88,17 @@ describe('respondInvite', () => {
     expect((await adminRtdb.ref(`placeInfo/${m.memberId}`).get()).exists()).toBe(false);
   });
 
+  it('info tells an active member when their phone last sent a location', async () => {
+    await respond(m.memberId, m.token, 'accept');
+    expect(await respond(m.memberId, m.token, 'info')).toEqual({ name: 'Аня', status: 'active' });
+    await adminRtdb.ref(`locations/${m.memberId}`).set({ lat: 1, lng: 2, tst: 1_700_000_000 });
+    expect(await respond(m.memberId, m.token, 'info')).toEqual({
+      name: 'Аня',
+      status: 'active',
+      lastSeen: 1_700_000_000_000,
+    });
+  });
+
   it('revoke then accept (re-join) works', async () => {
     await respond(m.memberId, m.token, 'accept');
     await respond(m.memberId, m.token, 'revoke');

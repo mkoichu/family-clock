@@ -8,7 +8,7 @@ import { TabBar } from '../ui/TabBar';
 export const KEEP_AWAKE = 'keepAwake';
 
 /** Pages outside the tab bar, and where their back button leads (never browser history: it can leave the app). */
-const PARENT: Record<string, string> = { '/settings': '/list', '/admin': '/settings' };
+const PARENT: Record<string, string> = { '/settings': '/clock', '/places': '/clock', '/admin': '/settings' };
 
 export function Shell() {
   const { t } = useTranslation();
@@ -23,14 +23,20 @@ export function Shell() {
           </Link>
         ) : (
           <h1>
-            <Link to="/list" className="home-link">
-              🕰️ {t('app.title')}
+            <Link to="/clock" className="home-link">
+              🕰️ <span className="app-title">{t('app.title')}</span>
             </Link>
           </h1>
         )}
-        <Link to="/settings" className="icon-button" aria-label={t('settings.title')}>
-          ⚙️
-        </Link>
+        <nav className="header-links">
+          {/* Special places edit data, so they sit apart from the three view tabs. */}
+          <Link to="/places" className="places-link">
+            <span aria-hidden="true">📍</span> {t('tabs.places')}
+          </Link>
+          <Link to="/settings" className="icon-button" aria-label={t('settings.title')}>
+            ⚙️
+          </Link>
+        </nav>
       </header>
       <main className="shell-main">
         <MapsProvider>

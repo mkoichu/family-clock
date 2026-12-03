@@ -16,9 +16,16 @@ const renderAt = (path: string) =>
   );
 
 describe('Shell navigation', () => {
-  it('the title is a home link back to the list', () => {
-    renderAt('/clock');
-    expect(screen.getByRole('link', { name: /Семейные часы/ })).toHaveAttribute('href', '/list');
+  it('the title is a home link back to the clock', () => {
+    renderAt('/list');
+    expect(screen.getByRole('link', { name: /Семейные часы/ })).toHaveAttribute('href', '/clock');
+  });
+
+  it('special places open from the header, apart from the view tabs, and lead back to the clock', () => {
+    renderAt('/list');
+    expect(screen.getByRole('link', { name: /Места/ })).toHaveAttribute('href', '/places');
+    renderAt('/places');
+    expect(screen.getAllByRole('link', { name: /Назад/ }).at(-1)).toHaveAttribute('href', '/clock');
   });
 
   it('main tabs have no back button', () => {
@@ -26,9 +33,9 @@ describe('Shell navigation', () => {
     expect(screen.queryByRole('link', { name: /Назад/ })).toBeNull();
   });
 
-  it('settings has a back button to the list', () => {
+  it('settings has a back button to the clock', () => {
     renderAt('/settings');
-    expect(screen.getByRole('link', { name: /Назад/ })).toHaveAttribute('href', '/list');
+    expect(screen.getByRole('link', { name: /Назад/ })).toHaveAttribute('href', '/clock');
   });
 
   it('"who can view" has a back button to settings', () => {

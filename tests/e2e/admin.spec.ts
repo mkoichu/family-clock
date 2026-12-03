@@ -14,7 +14,7 @@ test('admin adds and removes a viewer; the removed viewer is refused', async ({ 
 
   const cousin = await (await browser.newContext()).newPage();
   await login(cousin, 'cousin@gmail.com');
-  await expect(cousin.getByRole('heading', { name: 'Семья' })).toBeVisible();
+  await expect(cousin.getByRole('img', { name: 'Семейные часы' })).toBeVisible();
 
   await row.getByRole('button', { name: /Убрать/ }).click();
   await row.getByRole('button', { name: 'Да' }).click();

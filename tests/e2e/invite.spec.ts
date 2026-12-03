@@ -5,6 +5,7 @@ test.beforeEach(seedFamily);
 
 test('full invite journey: create, join, share location, stop sharing', async ({ page, context }) => {
   await login(page, GRANDMA);
+  await page.getByRole('link', { name: /Список/ }).click();
   await page.getByRole('button', { name: /Пригласить/ }).click();
   await page.getByLabel('Как зовут?').fill('Борис');
   await page.getByRole('button', { name: /Создать приглашение/ }).click();

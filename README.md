@@ -14,7 +14,7 @@ A magical, grandparent-friendly PWA (Russian / English) that shows where family 
 
 ---
 
-## 🇷🇺 Для бабушки и дедушки
+## 🇷🇺 Для Любочки и дедушки
 
 1. Откройте **https://family-clock-71a68.web.app** и нажмите **«Войти через Google»**.
    Вход запоминается: снова входить не нужно, пока вы сами не нажмёте «Выйти» в настройках (⚙️).
@@ -22,12 +22,13 @@ A magical, grandparent-friendly PWA (Russian / English) that shows where family 
    - **Компьютер (Chrome):** значок «Установить» справа в адресной строке → «Установить».
    - **Android (Chrome):** меню ⋮ → «Добавить на главный экран».
    - **iPhone (Safari):** кнопка «Поделиться» → «На экран „Домой“».
-3. Внизу три вкладки: **Список**, **Карта**, **Часы**. Нажмите на человека, чтобы изменить имя,
-   телефон, фото или адреса «Дом» и «Работа».
+3. Внизу три вкладки: **Часы**, **Список**, **Карта**. Нажмите на человека, чтобы изменить имя,
+   телефон, фото или адреса «Дом» и «Работа». На часах кнопки **📍 Места** (дом, работа, ваши места)
+   и **🌍 Адреса** (страна, город, место). **📍 Места** вверху — добавить особое место.
 4. **Пригласить родственника:** вкладка «Список» → «Пригласить» → имя → отправьте ссылку
    через Gmail, WhatsApp или скопируйте её.
 
-## 🇬🇧 For grandma and grandpa
+## 🇬🇧 For Lubochka and grandpa
 
 1. Open **https://family-clock-71a68.web.app** and tap **"Sign in with Google"**.
    You stay signed in until you tap "Sign out" in Settings (⚙️).
@@ -35,8 +36,9 @@ A magical, grandparent-friendly PWA (Russian / English) that shows where family 
    - **Computer (Chrome):** the "Install" icon at the right of the address bar → "Install".
    - **Android (Chrome):** menu ⋮ → "Add to Home screen".
    - **iPhone (Safari):** Share → "Add to Home Screen".
-3. Three tabs at the bottom: **List**, **Map**, **Clock**. Tap a person to change their name,
-   phone, photo, or Home and Work addresses.
+3. Three tabs at the bottom: **Clock**, **List**, **Map**. Tap a person to change their name,
+   phone, photo, or Home and Work addresses. On the clock, **📍 Places** shows home, work and your
+   special places; **🌍 Addresses** shows country, city and place. **📍 Places** at the top adds a special place.
 4. **Invite a relative:** List → "Invite" → name → send the link by Gmail or WhatsApp, or copy it.
 
 ## For invited family members
@@ -50,6 +52,8 @@ Open the link you received and tap **Join** («Присоединиться»). 
 3. Tap **Connect** («Подключить»). OwnTracks shows the settings: tap **Apply** at the bottom
    (older versions: ✓ at the top right).
 4. When asked, allow location **"Always"** / "Allow all the time".
+5. Go back to the invitation page: within a minute it shows **✅ It works!** If it keeps waiting, open
+   "Did the Connect button not work?" there and type the three settings into OwnTracks by hand.
 
 To stop sharing at any time, open the same link and tap **Stop sharing** («Прекратить отслеживание»).
 
@@ -60,6 +64,8 @@ To stop sharing at any time, open the same link and tap **Stop sharing** («Пр
 - **Who can open the app:** Settings (⚙️) → **Who can view**. Add or remove a Gmail address.
   The admin cannot be removed. The first time, add `mkoichu@gmail.com` and `lkoichu@gmail.com` there.
 - **Remove a family member:** tap them → "Remove from family". Their location and link stop working at once.
+- **Someone joined but shows ❓ Unavailable:** their phone never sent a location. Ask them to open
+  their link: it says what is missing and turns ✅ once it works.
 - **Color:** tap a member → pick a color; it is used for their clock hand and map marker.
 - **"Send the invitation again"** for someone already sharing creates a new link and disconnects their
   phone until they tap Connect again (the app asks first).

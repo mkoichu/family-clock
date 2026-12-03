@@ -30,6 +30,24 @@ const anya: Member = {
 const row = (name: string) => screen.getByRole('button', { name: new RegExp(name) });
 
 describe('ListView', () => {
+  it('the search box filters people by name, sharing or not', async () => {
+    renderWithFamily(<ListView />, {
+      members: [
+        anya,
+        { id: 'b', name: 'Боря', status: 'active' },
+        { id: 'c', name: 'Вера', status: 'invited' },
+      ],
+      locations: { a: fresh(32.05, 34.75) },
+    });
+    await userEvent.type(screen.getByRole('searchbox'), 'бор');
+    expect(row('Боря')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /Аня/ })).toBeNull();
+    expect(screen.queryByRole('button', { name: /Вера/ })).toBeNull();
+    await userEvent.clear(screen.getByRole('searchbox'));
+    await userEvent.type(screen.getByRole('searchbox'), 'zzz');
+    expect(screen.getByText('Никого не найдено')).toBeInTheDocument();
+  });
+
   it('shows the special place over the city and the Google place', () => {
     renderWithFamily(<ListView />, {
       members: [anya],

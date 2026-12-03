@@ -34,6 +34,8 @@ export function buildOwnTracksConfig(a: {
     monitoring: 2,
     locatorDisplacement: 50,
     locatorInterval: 60,
+    // Android's move mode otherwise reports every few seconds: drains the battery and the free quota.
+    moveModeLocatorInterval: 60,
     pubRetain: false,
   };
 }

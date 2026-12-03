@@ -5,9 +5,11 @@ import { BigButton } from '../../ui/BigButton';
 import { ConfirmButton } from '../../ui/ConfirmButton';
 import { Dialog } from '../../ui/Dialog';
 import { placesRepo } from '../data/repos';
+import { AddressSuggestions } from '../map/AddressSuggestions';
 import { useGeocoder } from '../map/geocoder';
 import { MapView } from '../map/MapView';
 import { resizeAvatar } from '../members/resizeAvatar';
+import { EmojiSearch } from './EmojiSearch';
 
 export const PLACE_ICONS = [
   '❤️',
@@ -50,8 +52,8 @@ export function PlaceEditor({ place, onClose }: { place?: Place; onClose(): void
   const [error, setError] = useState<string | null>(null);
   const circle = useMemo(() => (point ? { center: point, radiusM } : null), [point, radiusM]);
 
-  async function findAddress() {
-    const r = await geocode(address.trim());
+  async function findAddress(text = address) {
+    const r = await geocode(text.trim());
     if (r) {
       setPoint({ lat: r.lat, lng: r.lng });
       setFound(r.address);
@@ -83,7 +85,7 @@ export function PlaceEditor({ place, onClose }: { place?: Place; onClose(): void
         </div>
         <fieldset className="field icon-grid">
           <legend>{t('places.icon')}</legend>
-          {PLACE_ICONS.map((i) => (
+          {(PLACE_ICONS.includes(icon) ? PLACE_ICONS : [icon, ...PLACE_ICONS]).map((i) => (
             <label key={i} className={i === icon ? 'icon-choice selected' : 'icon-choice'}>
               <input
                 type="radio"
@@ -97,12 +99,25 @@ export function PlaceEditor({ place, onClose }: { place?: Place; onClose(): void
               <span aria-hidden="true">{i}</span>
             </label>
           ))}
+          <EmojiSearch onPick={setIcon} />
         </fieldset>
         <div className="field">
           <label htmlFor="place-address">
             {t('places.location')} — {t('members.address')}
           </label>
-          <input id="place-address" value={address} onChange={(e) => setAddress(e.target.value)} />
+          <input
+            id="place-address"
+            autoComplete="off"
+            value={address}
+            onChange={(e) => setAddress(e.target.value)}
+          />
+          <AddressSuggestions
+            text={address}
+            onPick={(s) => {
+              setAddress(s);
+              void findAddress(s);
+            }}
+          />
           <BigButton
             variant="secondary"
             icon="🔎"

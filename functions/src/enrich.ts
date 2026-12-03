@@ -1,10 +1,4 @@
-import {
-  HOME_WORK_RADIUS_M,
-  haversineMeters,
-  type LatLng,
-  type Location,
-  type PlaceInfo,
-} from '@family-clock/shared';
+import { haversineMeters, type LatLng, type Location, type PlaceInfo } from '@family-clock/shared';
 import { defineSecret } from 'firebase-functions/params';
 import { onValueWritten } from 'firebase-functions/database';
 import { logger } from 'firebase-functions';
@@ -20,14 +14,8 @@ const LANGUAGE = 'ru';
 
 const mapsServerKey = defineSecret('MAPS_SERVER_KEY');
 
-/** `known`: the member's home/work, where the List shows that label instead of place info. */
-export function shouldEnrich(
-  prev: PlaceInfo | undefined,
-  loc: Location,
-  nowMs: number,
-  known: LatLng[] = [],
-): boolean {
-  if (known.some((k) => haversineMeters(k, loc) <= HOME_WORK_RADIUS_M)) return false;
+/** Also at home or work: the clock's addresses mode shows the city there too. */
+export function shouldEnrich(prev: PlaceInfo | undefined, loc: Location, nowMs: number): boolean {
   if (!prev) return true;
   const age = nowMs - prev.at;
   return age > MAX_AGE_MS || (age > MIN_INTERVAL_MS && haversineMeters(prev, loc) > MOVE_THRESHOLD_M);
@@ -115,7 +103,7 @@ export async function fetchPlaceInfo(
 
 export interface EnrichDeps {
   /** null when the member no longer exists; `legacy`: old place info still on the member document. */
-  getMember(id: string): Promise<{ known: LatLng[]; legacy: boolean } | null>;
+  getMember(id: string): Promise<{ legacy: boolean } | null>;
   getPlaceInfo(id: string): Promise<PlaceInfo | undefined>;
   setPlaceInfo(id: string, info: PlaceInfo): Promise<void>;
   dropLegacyPlaceInfo(id: string): Promise<void>;
@@ -130,7 +118,7 @@ export async function enrichLocation(deps: EnrichDeps, id: string, loc: Location
   const member = await deps.getMember(id);
   if (!member) return;
   if (member.legacy) await deps.dropLegacyPlaceInfo(id);
-  if (!shouldEnrich(await deps.getPlaceInfo(id), loc, nowMs, member.known)) return;
+  if (!shouldEnrich(await deps.getPlaceInfo(id), loc, nowMs)) return;
   const info = await deps.lookup(loc);
   // Re-check: the member may have been removed during the lookup (cleanupDeletedMember already ran).
   if (await deps.getMember(id)) await deps.setPlaceInfo(id, { ...info, at: nowMs });
@@ -140,8 +128,7 @@ const firebaseEnrichDeps = (key: string): EnrichDeps => ({
   getMember: async (id) => {
     const doc = await firestore().doc(`members/${id}`).get();
     if (!doc.exists) return null;
-    const known = [doc.get('home'), doc.get('work')].filter(Boolean) as LatLng[];
-    return { known, legacy: doc.get('placeInfo') !== undefined };
+    return { legacy: doc.get('placeInfo') !== undefined };
   },
   getPlaceInfo: async (id) =>
     ((await rtdb().ref(`placeInfo/${id}`).get()).val() as PlaceInfo | null) ?? undefined,

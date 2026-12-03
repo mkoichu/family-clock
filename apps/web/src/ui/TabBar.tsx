@@ -2,10 +2,9 @@ import { useTranslation } from 'react-i18next';
 import { NavLink } from 'react-router';
 
 const TABS = [
+  { to: '/clock', icon: '🕰️', key: 'tabs.clock' },
   { to: '/list', icon: '📋', key: 'tabs.list' },
   { to: '/map', icon: '🗺️', key: 'tabs.map' },
-  { to: '/clock', icon: '🕰️', key: 'tabs.clock' },
-  { to: '/places', icon: '📍', key: 'tabs.places' },
 ] as const;
 
 export function TabBar() {

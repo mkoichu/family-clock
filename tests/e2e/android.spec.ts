@@ -69,16 +69,22 @@ test('real Chrome on Android: sign in, family views, then join and connect OwnTr
     (e) => (window as unknown as { __e2e: { signInAs(x: string): Promise<unknown> } }).__e2e.signInAs(e),
     GRANDMA,
   );
+  await expect(page.getByRole('img', { name: 'Семейные часы' })).toBeVisible(); // the app opens on the clock
+  await page.getByRole('link', { name: /Список/ }).click();
+  await expect(page.getByRole('heading', { name: 'Семья' })).toBeVisible();
   await expect(page.getByText('Аня Койху')).toBeVisible();
   await shot(page, 'list');
   await page.getByRole('link', { name: /Часы/ }).click();
+  await page.getByRole('button', { name: /Места/ }).click(); // the mode is remembered per device
   await expect(page.getByRole('button', { name: 'Аня Койху — Дома' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Лена — За границей' })).toBeVisible();
+  await page.getByRole('button', { name: /Адреса/ }).click();
   await expect(page.getByRole('button', { name: /Лена — Италия, Рим · Колизей/ })).toBeVisible();
   await shot(page, 'clock');
   await page.getByRole('link', { name: 'Настройки' }).click();
   await expect(page.getByRole('link', { name: /Назад/ })).toBeVisible();
   await page.getByRole('link', { name: /Назад/ }).click();
-  await expect(page).toHaveURL(/\/list$/);
+  await expect(page).toHaveURL(/\/clock$/);
 
   // An invited relative opens the link (in the phone's language), joins, and taps Connect: OwnTracks takes over.
   await page.goto(`${BASE}/join/m5#t=${TOKEN}`);
@@ -106,5 +112,10 @@ test('real Chrome on Android: sign in, family views, then join and connect OwnTr
     if (!got) await new Promise((r) => setTimeout(r, 1000));
   }
   expect(got?.lat, 'OwnTracks fix reached the ingest').toBeCloseTo(32.0853, 3);
+  // Back in Chrome (as the relative switches back), the join page sees the fix and says it works.
+  execSync('adb shell monkey -p com.android.chrome -c android.intent.category.LAUNCHER 1');
+  // Checked on the native screen: after the owntracks: link, Playwright's page handle waits on a navigation forever.
+  await tapNative(/Всё работает|It works/);
+  await device!.screenshot({ path: 'reports/screenshots/android-join-working.png' });
   await context.close();
 });

@@ -24,7 +24,13 @@ export function ListView() {
   const now = useNow(60_000);
   const [editing, setEditing] = useState<Member | null>(null);
   const [inviting, setInviting] = useState(false);
-  const pending = members.filter((m) => m.status !== 'active').sort((a, b) => a.name.localeCompare(b.name));
+  const [query, setQuery] = useState('');
+  const q = query.trim().toLocaleLowerCase();
+  const matches = (m: Member) => m.name.toLocaleLowerCase().includes(q);
+  const shown = entries.filter((e) => matches(e.member));
+  const pending = members
+    .filter((m) => m.status !== 'active' && matches(m))
+    .sort((a, b) => a.name.localeCompare(b.name));
 
   return (
     <div className="member-list">
@@ -34,8 +40,19 @@ export function ListView() {
           {t('members.invite')}
         </BigButton>
       </div>
+      {members.length > 0 && (
+        <input
+          type="search"
+          className="search-input"
+          placeholder={t('map.searchPlaceholder')}
+          aria-label={t('map.searchPlaceholder')}
+          value={query}
+          onChange={(e) => setQuery(e.target.value)}
+        />
+      )}
       {members.length === 0 && <p className="lead">{t('members.empty')}</p>}
-      {entries.map((entry) => {
+      {q && shown.length + pending.length === 0 && <p className="lead">{t('map.noResults')}</p>}
+      {shown.map((entry) => {
         const { member, location, stale } = entry;
         const line = placeLine(entry, places, t);
         return (

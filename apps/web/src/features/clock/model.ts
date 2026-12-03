@@ -28,10 +28,10 @@ const HOME_COUNTRY = 'IL';
 const PLACE_INFO_RADIUS_M = 300;
 /** More slots than this and the rim gets cramped: "elsewhere" slots merge into cities. */
 const MAX_SLOTS = 12;
-const LENGTHS = [205, 115]; // alternate far apart so heads sharing a slot never cover each other
+const LENGTHS = [245, 180, 115]; // neighbours in a slot sit at different depths, so heads rarely cover each other
 /** Hands sharing a slot spread over at most this fraction of the slot, and never closer than SPREAD_DEG. */
-const SPREAD_SHARE = 0.7;
-const SPREAD_DEG = 22;
+const SPREAD_SHARE = 0.85;
+const SPREAD_DEG = 26;
 
 function elsewhere(entry: FamilyEntry, withPlace: boolean, t: TFunction): DialSlot {
   const info = entry.member.placeInfo;
@@ -42,8 +42,7 @@ function elsewhere(entry: FamilyEntry, withPlace: boolean, t: TFunction): DialSl
   const place = withPlace && near ? info?.placeName : undefined;
   const lines = [area, place].filter((s): s is string => !!s);
   if (lines.length === 0) {
-    const text = t('slots.somewhere');
-    return { key: 'somewhere', icon: '🧭', lines: [text], title: text };
+    return slot('somewhere', '🧭', t('slots.somewhere'));
   }
   return {
     key: `at:${abroad ? info!.countryCode : ''}|${area}|${place ?? ''}`,
@@ -53,18 +52,7 @@ function elsewhere(entry: FamilyEntry, withPlace: boolean, t: TFunction): DialSl
   };
 }
 
-function fixedDial(places: Place[], t: TFunction): DialSlot[] {
-  const text = (k: string) => t(k);
-  return [
-    { key: 'home', icon: '🏠', lines: [text('slots.home')], title: text('slots.home') },
-    { key: 'work', icon: '💼', lines: [text('slots.work')], title: text('slots.work') },
-    ...[...places]
-      .sort((a, b) => a.name.localeCompare(b.name))
-      .map((p) => ({ key: `place:${p.id}`, icon: p.icon, lines: [p.name], title: p.name })),
-  ];
-}
-
-export type ClockMode = 'places' | 'types';
+export type ClockMode = 'places' | 'world';
 
 const slot = (key: string, icon: string, text: string): DialSlot => ({
   key,
@@ -73,35 +61,37 @@ const slot = (key: string, icon: string, text: string): DialSlot => ({
   title: text,
 });
 
-function typesDial(t: TFunction): DialSlot[] {
+/** Places mode: the family's own places, always on the dial. */
+function placesDial(places: Place[], t: TFunction): DialSlot[] {
   return [
     slot('home', '🏠', t('slots.home')),
     slot('work', '💼', t('slots.work')),
-    slot('special', '⭐', t('slots.special')),
-    slot('israel', '📍', t('slots.israel')),
-    slot('abroad', '✈️', t('slots.abroad')),
+    ...[...places]
+      .sort((a, b) => a.name.localeCompare(b.name))
+      .map((p) => slot(`place:${p.id}`, p.icon, p.name)),
   ];
 }
 
-/** Each member's slot key (as of their last fix) and the dial that holds them. */
+/**
+ * Each member's slot key (as of their last fix) and the dial that holds them. Places mode: home, work,
+ * special places, else somewhere / abroad. World mode: the real country, city and place for everyone.
+ */
 function assign(entries: FamilyEntry[], places: Place[], t: TFunction, mode: ClockMode, withPlace: boolean) {
-  const dial = mode === 'types' ? typesDial(t) : fixedDial(places, t);
   const extra = new Map<string, DialSlot>();
+  const add = (s: DialSlot) => (extra.set(s.key, s), s.key);
   const keys = entries.map((e) => {
     if (!e.location) return 'unavailable';
+    if (mode === 'world') return add(elsewhere(e, withPlace, t));
     // Where they were at the fix time, so a stale member still points at where they were last seen.
     const s = resolveSlot(e.member, e.location, places, e.location.tst * 1000);
     if (s.kind === 'home' || s.kind === 'work') return s.kind;
-    if (s.kind === 'place' && places.some((p) => p.id === s.placeId))
-      return mode === 'types' ? 'special' : `place:${s.placeId}`;
-    if (mode === 'types') {
-      const code = e.member.placeInfo?.countryCode;
-      return code && code !== HOME_COUNTRY ? 'abroad' : 'israel'; // unknown country: assume home country
-    }
-    const el = elsewhere(e, withPlace, t);
-    extra.set(el.key, el);
-    return el.key;
+    if (s.kind === 'place' && places.some((p) => p.id === s.placeId)) return `place:${s.placeId}`;
+    const code = e.member.placeInfo?.countryCode;
+    return code && code !== HOME_COUNTRY
+      ? add(slot('abroad', '✈️', t('slots.abroad')))
+      : add(slot('somewhere', '🧭', t('slots.somewhere')));
   });
+  const dial = mode === 'places' ? placesDial(places, t) : [];
   const sortedExtra = [...extra.values()].sort((a, b) => a.title.localeCompare(b.title));
   const unavailable = keys.includes('unavailable') ? [slot('unavailable', '❓', t('slots.unavailable'))] : [];
   return { dial: [...dial, ...sortedExtra, ...unavailable], keys };

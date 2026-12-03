@@ -116,6 +116,34 @@ describe('JoinPage', () => {
     expect(await screen.findByText(/«Apply».*✓/)).toBeInTheDocument();
   });
 
+  it('active without a location: waits, and checks again when the person comes back from OwnTracks', async () => {
+    respond
+      .mockResolvedValueOnce({ name: 'Аня', status: 'active' })
+      .mockResolvedValue({ name: 'Аня', status: 'active', lastSeen: Date.now() - 60_000 });
+    renderJoin();
+    expect(await screen.findByText(/Ждём сигнал от телефона/)).toBeInTheDocument();
+    document.dispatchEvent(new Event('visibilitychange'));
+    expect(await screen.findByText(/Всё работает/)).toBeInTheDocument();
+    expect(screen.getByText(/1 минуту назад/)).toBeInTheDocument();
+    expect(screen.queryByText(/Ждём сигнал/)).toBeNull();
+  });
+
+  it('active with a location: says it works and folds the setup steps away', async () => {
+    respond.mockResolvedValue({ name: 'Аня', status: 'active', lastSeen: Date.now() });
+    renderJoin();
+    expect(await screen.findByText(/Всё работает/)).toBeInTheDocument();
+    expect(screen.getByText('Инструкция по подключению').closest('details')).not.toHaveAttribute('open');
+  });
+
+  it('offers manual settings when the Connect button does not work', async () => {
+    respond.mockResolvedValue({ name: 'Аня', status: 'active' });
+    renderJoin();
+    await screen.findByText(/Настроить вручную/);
+    expect(screen.getByText(`${location.origin}/api/owntracks`)).toBeInTheDocument();
+    expect(screen.getByText('m1')).toBeInTheDocument();
+    expect(screen.getByText(TOKEN)).toBeInTheDocument();
+  });
+
   it('Android: first switch on "Allow external configuration" in OwnTracks', async () => {
     vi.stubGlobal('navigator', { ...navigator, userAgent: 'Mozilla/5.0 (Linux; Android 15; Pixel 7)' });
     respond.mockResolvedValue({ name: 'Аня', status: 'active' });

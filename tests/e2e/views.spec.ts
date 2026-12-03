@@ -5,6 +5,7 @@ test.beforeEach(seedFamily);
 
 test('an OwnTracks post appears in the List within 3 s', async ({ page }) => {
   await login(page, GRANDMA);
+  await page.getByRole('link', { name: /Список/ }).click();
   await expect(page.getByText('❓ Недоступно — нет данных о местоположении')).toBeVisible();
   expect((await postOwnTracks('m1', TOKEN, 33.1, 35.1)).status).toBe(200);
   await expect(page.getByText(/Обновлено/)).toBeVisible({ timeout: 3_000 });
@@ -17,12 +18,10 @@ test('the clock: Unavailable before any data, Home after a post at home, in both
   await postOwnTracks('m1', TOKEN, HOME.lat, HOME.lng);
   const hand = page.getByRole('button', { name: 'Аня Койху — Дома' });
   await expect(hand).toHaveAttribute('style', /rotate\(0deg\)/, { timeout: 3_000 });
-  await page.getByRole('button', { name: /Типы/ }).click(); // place types: still Home, now with "Abroad" on the dial
-  await expect(page.locator('text.slot-text', { hasText: 'За границей' })).toBeVisible();
-  await expect(page.getByRole('button', { name: 'Аня Койху — Дома' })).toHaveAttribute(
-    'style',
-    /rotate\(0deg\)/,
-  );
+  // Addresses: the real city instead of "Home"; none is looked up in the emulator, so "Somewhere".
+  await page.getByRole('button', { name: /Адреса/ }).click();
+  await expect(page.getByRole('button', { name: 'Аня Койху — Где-то' })).toBeVisible();
+  await expect(page.locator('text.slot-text', { hasText: 'Дома' })).toHaveCount(0);
 });
 
 test('map search centers the member and "Show everyone" works', async ({ page }) => {
@@ -41,11 +40,22 @@ test('map search centers the member and "Show everyone" works', async ({ page })
 
 test('a new special place shows next to a member inside it', async ({ page }) => {
   await login(page, GRANDMA);
-  await page.getByRole('link', { name: 'Настройки' }).click();
-  await page.getByRole('link', { name: /Особые места/ }).click();
+  await page.getByRole('link', { name: /Места/ }).click(); // header, apart from the view tabs
   await page.getByRole('button', { name: /Добавить место/ }).click();
   await page.getByLabel('Название').fill('Пляж');
+  // Any emoji from the full library, found by searching in Russian.
+  await page.getByRole('button', { name: /Ещё значки/ }).click();
+  const picker = page.locator('emoji-picker');
+  await picker.getByPlaceholder('Искать').fill('кит');
+  const whale = picker.getByRole('option', { name: /кит/ }).first();
+  const emoji = (await whale.textContent())!.trim();
+  await whale.click();
+  await expect(page.getByRole('radio', { name: emoji })).toBeChecked();
   await page.getByRole('radio', { name: '🏖️' }).check({ force: true });
+  // Address autocomplete: picking a suggestion finds it.
+  await page.getByLabel(/Адрес/).fill('Herzl');
+  await page.getByRole('button', { name: /Herzl, Тель-Авив/ }).click();
+  await expect(page.getByText(/Найдено: Herzl, Тель-Авив/)).toBeVisible();
   await page.getByRole('button', { name: /Нажмите на карту/ }).click();
   await page.getByRole('button', { name: /Сохранить/ }).click();
   await expect(page.getByText('🏖️ Пляж')).toBeVisible();

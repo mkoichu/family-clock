@@ -142,6 +142,7 @@ describe('places', () => {
     await assertSucceeds(setDoc(doc(as(GRANDMA), 'places', 'p2'), place));
     await assertSucceeds(updateDoc(doc(as(GRANDMA), 'places', 'p1'), { radiusM: 300 }));
     await assertSucceeds(deleteDoc(doc(as(GRANDMA), 'places', 'p1')));
+    await assertSucceeds(setDoc(doc(as(GRANDMA), 'places', 'p4'), { ...place, icon: '👨🏻‍👩🏻‍👧🏻‍👦🏻' }));
   });
 
   it('stranger cannot read or write places', async () => {

@@ -2,7 +2,8 @@ import type { MemberStatus } from '@family-clock/shared';
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useLocation, useParams } from 'react-router';
-import { setLanguage } from '../../i18n';
+import { relativeTime, setLanguage } from '../../i18n';
+import { useNow } from '../../lib/useNow';
 import { BigButton } from '../../ui/BigButton';
 import { Card } from '../../ui/Card';
 import { ConfirmButton } from '../../ui/ConfirmButton';
@@ -13,7 +14,7 @@ type View =
   | { kind: 'loading' }
   | { kind: 'invalid' }
   | { kind: 'offline' }
-  | { kind: 'member'; name: string; status: MemberStatus };
+  | { kind: 'member'; name: string; status: MemberStatus; lastSeen?: number };
 type Action = 'accept' | 'decline' | 'revoke';
 
 /** Only a rejected token means a dead link; anything else (offline, cold start) is worth a retry. */
@@ -52,6 +53,25 @@ export function JoinPage() {
       live = false;
     };
   }, [memberId, token, tokenOk, attempt]);
+
+  // Until the phone's first location arrives, keep checking: every 15 s and when they return from OwnTracks.
+  const waiting = view.kind === 'member' && view.status === 'active' && !view.lastSeen;
+  useEffect(() => {
+    if (!waiting) return;
+    const check = () => {
+      if (document.visibilityState !== 'visible') return;
+      invitesApi
+        .respond({ memberId, token, action: 'info' })
+        .then((r) => setView({ kind: 'member', ...r }))
+        .catch(() => {}); // the next check retries
+    };
+    const id = setInterval(check, 15_000);
+    document.addEventListener('visibilitychange', check);
+    return () => {
+      clearInterval(id);
+      document.removeEventListener('visibilitychange', check);
+    };
+  }, [waiting, memberId, token]);
 
   const retry = () => {
     setView({ kind: 'loading' });
@@ -105,7 +125,15 @@ export function JoinPage() {
     );
   else if (view.kind === 'loading') body = <p role="status">{t('common.loading')}</p>;
   else if (view.status === 'active')
-    body = <ActiveSteps memberId={memberId} token={token} name={view.name} onStop={() => act('revoke')} />;
+    body = (
+      <ActiveSteps
+        memberId={memberId}
+        token={token}
+        name={view.name}
+        {...(view.lastSeen && { lastSeen: view.lastSeen })}
+        onStop={() => act('revoke')}
+      />
+    );
   else {
     const [title, text, joinLabel] =
       view.status === 'declined'
@@ -147,62 +175,94 @@ function ActiveSteps({
   memberId,
   token,
   name,
+  lastSeen,
   onStop,
 }: {
   memberId: string;
   token: string;
   name: string;
+  lastSeen?: number;
   onStop(): Promise<void>;
 }) {
   const { t } = useTranslation();
   const os = platform();
-  const connect = ownTracksDeepLink(
-    buildOwnTracksConfig({ ingestUrl: `${location.origin}/api/owntracks`, memberId, token, name }),
-  );
+  const now = useNow(60_000);
+  const ingestUrl = `${location.origin}/api/owntracks`;
+  const connect = ownTracksDeepLink(buildOwnTracksConfig({ ingestUrl, memberId, token, name }));
   return (
     <>
       <Card>
         <h2>{t('join.activeTitle')}</h2>
-        <p className="lead">{t('join.activeText')}</p>
-        <ol className="join-steps">
-          <li>
-            <strong>{t('join.step1')}</strong>
-            <div className="button-row">
-              {os !== 'android' && (
-                <a className={`big-button ${os === 'ios' ? 'primary' : 'secondary'}`} href={APP_STORE_URL}>
-                  <span aria-hidden="true">🍎</span> {t('join.step1AppStore')}
-                </a>
-              )}
-              {os !== 'ios' && (
-                <a
-                  className={`big-button ${os === 'android' ? 'primary' : 'secondary'}`}
-                  href={PLAY_STORE_URL}
-                >
-                  <span aria-hidden="true">🤖</span> {t('join.step1Play')}
-                </a>
-              )}
-            </div>
-          </li>
-          {os !== 'ios' && (
-            // OwnTracks for Android (2.6+) refuses owntracks:// configuration links until this is on.
+        {lastSeen ? (
+          <p className="lead join-status ok" role="status">
+            ✅ <strong>{t('join.workingTitle')}</strong>{' '}
+            {t('join.workingText', { time: relativeTime(lastSeen, now) })}
+          </p>
+        ) : (
+          <p className="lead join-status" role="status">
+            ⏳ <strong>{t('join.waitingTitle')}</strong> {t('join.waitingText')}
+          </p>
+        )}
+        <details className="join-help" open={!lastSeen}>
+          <summary>{t('join.showSteps')}</summary>
+          <ol className="join-steps">
             <li>
-              <strong>{t('join.stepAndroidSetup')}</strong>
+              <strong>{t('join.step1')}</strong>
+              <div className="button-row">
+                {os !== 'android' && (
+                  <a className={`big-button ${os === 'ios' ? 'primary' : 'secondary'}`} href={APP_STORE_URL}>
+                    <span aria-hidden="true">🍎</span> {t('join.step1AppStore')}
+                  </a>
+                )}
+                {os !== 'ios' && (
+                  <a
+                    className={`big-button ${os === 'android' ? 'primary' : 'secondary'}`}
+                    href={PLAY_STORE_URL}
+                  >
+                    <span aria-hidden="true">🤖</span> {t('join.step1Play')}
+                  </a>
+                )}
+              </div>
             </li>
-          )}
-          <li>
-            <strong>{t('join.step2')}</strong>
-            <div className="button-row">
-              <a className="big-button primary" href={connect}>
-                <span aria-hidden="true">🔗</span> {t('join.step2Button')}
-              </a>
-            </div>
-            <p className="hint">{t('join.step2Hint')}</p>
-          </li>
-          <li>
-            <strong>{t('join.step3')}</strong>
-            {os !== 'ios' && <p className="hint">{t('join.step3Hint')}</p>}
-          </li>
-        </ol>
+            {os !== 'ios' && (
+              // OwnTracks for Android (2.6+) refuses owntracks:// configuration links until this is on.
+              <li>
+                <strong>{t('join.stepAndroidSetup')}</strong>
+              </li>
+            )}
+            <li>
+              <strong>{t('join.step2')}</strong>
+              <div className="button-row">
+                <a className="big-button primary" href={connect}>
+                  <span aria-hidden="true">🔗</span> {t('join.step2Button')}
+                </a>
+              </div>
+              <p className="hint">{t('join.step2Hint')}</p>
+            </li>
+            <li>
+              <strong>{t('join.step3')}</strong>
+              {os !== 'ios' && <p className="hint">{t('join.step3Hint')}</p>}
+            </li>
+          </ol>
+          <details className="hint">
+            <summary>{t('join.manualTitle')}</summary>
+            <p>{t('join.manualText')}</p>
+            <dl className="manual-settings">
+              <dt>URL</dt>
+              <dd>
+                <code>{ingestUrl}</code>
+              </dd>
+              <dt>Username / UserID</dt>
+              <dd>
+                <code>{memberId}</code>
+              </dd>
+              <dt>Password</dt>
+              <dd>
+                <code>{token}</code>
+              </dd>
+            </dl>
+          </details>
+        </details>
       </Card>
       <Card>
         <ConfirmButton icon="🛑" label={t('join.stop')} question={t('join.stopConfirm')} onConfirm={onStop} />

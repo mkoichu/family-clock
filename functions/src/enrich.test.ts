@@ -25,11 +25,6 @@ describe('shouldEnrich', () => {
   it('false for a member sitting still for 23 h', () =>
     expect(shouldEnrich(old(23 * 60 * min), at(0), NOW)).toBe(false));
   it('true once the info is 25 h old', () => expect(shouldEnrich(old(25 * 60 * min), at(0), NOW)).toBe(true));
-  it('false at home or work: the List shows that label, not the place info', () => {
-    const home = { lat: 32 + 1000 / 111_195, lng: 34.8 };
-    expect(shouldEnrich(undefined, at(1000 + 100), NOW, [home])).toBe(false);
-    expect(shouldEnrich(undefined, at(1000 + 200), NOW, [home])).toBe(true);
-  });
 });
 
 const json = (body: unknown, status = 200) =>
@@ -153,7 +148,7 @@ describe('enrichLocation', () => {
   };
 
   it('stores the current place info only (RTDB), never on the member document', async () => {
-    const { deps, log } = make({ known: [], legacy: false });
+    const { deps, log } = make({ legacy: false });
     await enrichLocation(deps, 'm1', loc, NOW);
     expect(log).toEqual(['set Тель-Авив']);
   });
@@ -165,7 +160,7 @@ describe('enrichLocation', () => {
   });
 
   it('removes old place info from the member document, even when no lookup is due', async () => {
-    const { deps, log } = make({ known: [], legacy: true }, { lat: 32.1, lng: 34.8, at: NOW - 60_000 });
+    const { deps, log } = make({ legacy: true }, { lat: 32.1, lng: 34.8, at: NOW - 60_000 });
     await enrichLocation(deps, 'm1', loc, NOW);
     expect(log).toEqual(['drop legacy']);
   });

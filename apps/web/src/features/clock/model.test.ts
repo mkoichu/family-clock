@@ -21,6 +21,12 @@ const info = (lat: number, lng: number, extra: Partial<PlaceInfo>): PlaceInfo =>
 });
 const tlvCafe = (lat = 32.08, lng = 34.78) =>
   info(lat, lng, { city: 'Тель-Авив', country: 'Израиль', countryCode: 'IL', placeName: 'Cafe Xoxo' });
+const rome = info(41.89, 12.49, {
+  city: 'Рим',
+  country: 'Италия',
+  countryCode: 'IT',
+  placeName: 'Колизей',
+});
 const m = (id: string, name: string, extra: Partial<Member> = {}): Member => ({
   id,
   name,
@@ -32,7 +38,7 @@ const clock = (
   members: Member[],
   locations: Record<string, Location>,
   places: Place[] = [],
-  mode: 'places' | 'types' = 'places',
+  mode: 'places' | 'world' = 'places',
 ) => buildClock(buildFamily(members, locations, places, NOW), places, i18n.t, NOW, mode);
 
 beforeAll(() => i18n.changeLanguage('ru'));
@@ -51,32 +57,16 @@ describe('buildClock', () => {
     expect(hands[0]!.title).toContain('Дома');
   });
 
-  it('in Israel: a slot with the city and the place, no country', () => {
+  it('elsewhere in Israel: one "somewhere" slot, added only when needed', () => {
     const { dial, hands } = clock([m('a', 'Аня', { placeInfo: tlvCafe() })], { a: at(32.08, 34.78) });
-    const slot = dial.at(-1)!;
-    expect(slot).toMatchObject({ icon: '📍', lines: ['Тель-Авив', 'Cafe Xoxo'] });
+    expect(dial.map((s) => s.key)).toEqual(['home', 'work', 'somewhere']);
+    expect(dial.at(-1)).toMatchObject({ icon: '🧭', lines: ['Где-то'] });
     expect(hands[0]!.angle).toBe((360 / 3) * 2);
   });
 
-  it('abroad: country, city and place', () => {
-    const rome = info(41.89, 12.49, {
-      city: 'Рим',
-      country: 'Италия',
-      countryCode: 'IT',
-      placeName: 'Колизей',
-    });
+  it('abroad: one "abroad" slot', () => {
     const { dial } = clock([m('a', 'Аня', { placeInfo: rome })], { a: at(41.89, 12.49) });
-    expect(dial.at(-1)).toMatchObject({ icon: '✈️', lines: ['Италия, Рим', 'Колизей'] });
-  });
-
-  it('place info far from the current fix keeps only the city', () => {
-    const { dial } = clock([m('a', 'Аня', { placeInfo: tlvCafe() })], { a: at(32.1, 34.78) });
-    expect(dial.at(-1)).toMatchObject({ icon: '🏙️', lines: ['Тель-Авив'] });
-  });
-
-  it('no place info yet: one "somewhere" slot', () => {
-    const { dial } = clock([m('a', 'Аня')], { a: at(32.5, 35) });
-    expect(dial.at(-1)).toMatchObject({ key: 'somewhere', icon: '🧭', lines: ['Где-то'] });
+    expect(dial.at(-1)).toMatchObject({ key: 'abroad', icon: '✈️', lines: ['За границей'] });
   });
 
   it('a member without any location points at "Unavailable", which appears only when needed', () => {
@@ -103,15 +93,7 @@ describe('buildClock', () => {
     for (const h of hands) expect(Math.abs(h.angle - center)).toBeLessThanOrEqual(step * 0.35);
     expect(hands[0]!.length).not.toBe(hands[1]!.length);
     expect(hands[1]!.length).not.toBe(hands[2]!.length);
-  });
-
-  it('too many places on the dial merge into cities', () => {
-    const members = Array.from({ length: 12 }, (_, i) =>
-      m(`m${i}`, `M${i}`, { placeInfo: { ...tlvCafe(32 + i / 100, 34.78), placeName: `Cafe ${i}` } }),
-    );
-    const locations = Object.fromEntries(members.map((x, i) => [x.id, at(32 + i / 100, 34.78)]));
-    const { dial } = clock(members, locations);
-    expect(dial.map((s) => s.key)).toEqual(['home', 'work', expect.stringContaining('Тель-Авив')]);
+    expect(Math.max(...hands.map((h) => h.length))).toBeGreaterThanOrEqual(240); // long, easy-to-follow hands
   });
 
   it('each hand carries the member color', () => {
@@ -123,49 +105,45 @@ describe('buildClock', () => {
     expect(hands.find((h) => h.id === 'b')!.color).toBe(memberColor({ id: 'b' }));
   });
 
-  describe('types mode', () => {
-    const rome = info(41.89, 12.49, {
-      city: 'Рим',
-      country: 'Италия',
-      countryCode: 'IT',
-      placeName: 'Колизей',
-    });
-    const members = [
-      m('h', 'Дом', { home }),
-      m('p', 'Пляж', {}),
-      m('i', 'Израиль', { placeInfo: tlvCafe() }),
-      m('a', 'Абroad', { placeInfo: rome }),
-      m('u', 'Нет'),
-    ];
-    const locations = {
-      h: at(31, 34),
-      p: at(32.05, 34.75),
-      i: at(32.08, 34.78),
-      a: at(41.89, 12.49),
-    };
+  describe('world mode: where on earth, not which kind of place', () => {
+    const world = (members: Member[], locations: Record<string, Location>, places: Place[] = []) =>
+      clock(members, locations, places, 'world');
 
-    it('dial: Home, Work, Special place, In Israel, Abroad, then Unavailable when needed', () => {
-      const { dial } = clock(members, locations, [beach], 'types');
-      expect(dial.map((s) => s.key)).toEqual(['home', 'work', 'special', 'israel', 'abroad', 'unavailable']);
-      expect(dial.map((s) => s.icon)).toEqual(['🏠', '💼', '⭐', '📍', '✈️', '❓']);
+    it('in Israel: a slot with the city and the place, no country', () => {
+      const { dial, hands } = world([m('a', 'Аня', { placeInfo: tlvCafe() })], { a: at(32.08, 34.78) });
+      expect(dial).toHaveLength(1);
+      expect(dial[0]).toMatchObject({ icon: '📍', lines: ['Тель-Авив', 'Cafe Xoxo'] });
+      expect(hands[0]!.angle).toBe(0);
     });
 
-    it('each member points at their type', () => {
-      const { dial, hands } = clock(members, locations, [beach], 'types');
-      const slotOf = (id: string) =>
-        dial[Math.round(hands.find((h) => h.id === id)!.angle / (360 / dial.length))]!.key;
-      expect(['h', 'p', 'i', 'a', 'u'].map(slotOf)).toEqual([
-        'home',
-        'special',
-        'israel',
-        'abroad',
-        'unavailable',
-      ]);
+    it('abroad: country, city and place', () => {
+      const { dial } = world([m('a', 'Аня', { placeInfo: rome })], { a: at(41.89, 12.49) });
+      expect(dial[0]).toMatchObject({ icon: '✈️', lines: ['Италия, Рим', 'Колизей'] });
     });
 
-    it('unknown country counts as Israel', () => {
-      const { dial, hands } = clock([m('x', 'X')], { x: at(32.5, 35) }, [], 'types');
-      expect(dial[Math.round(hands[0]!.angle / (360 / dial.length))]!.key).toBe('israel');
+    it('at home or in a special place it still shows the real city, not the label', () => {
+      const atHome = { ...tlvCafe(31, 34), placeName: 'Улица Герцля' };
+      const { dial } = world([m('a', 'Аня', { home, placeInfo: atHome })], { a: at(31, 34) }, [beach]);
+      expect(dial.map((s) => s.lines)).toEqual([['Тель-Авив', 'Улица Герцля']]);
+    });
+
+    it('place info far from the current fix keeps only the city', () => {
+      const { dial } = world([m('a', 'Аня', { placeInfo: tlvCafe() })], { a: at(32.1, 34.78) });
+      expect(dial[0]).toMatchObject({ icon: '🏙️', lines: ['Тель-Авив'] });
+    });
+
+    it('no place info yet: one "somewhere" slot; no location: "Unavailable"', () => {
+      const { dial } = world([m('a', 'Аня'), m('b', 'Боря')], { a: at(32.5, 35) });
+      expect(dial.map((s) => s.key)).toEqual(['somewhere', 'unavailable']);
+    });
+
+    it('too many places on the dial merge into cities', () => {
+      const members = Array.from({ length: 14 }, (_, i) =>
+        m(`m${i}`, `M${i}`, { placeInfo: { ...tlvCafe(32 + i / 100, 34.78), placeName: `Cafe ${i}` } }),
+      );
+      const locations = Object.fromEntries(members.map((x, i) => [x.id, at(32 + i / 100, 34.78)]));
+      const { dial } = world(members, locations);
+      expect(dial.map((s) => s.key)).toEqual([expect.stringContaining('Тель-Авив')]);
     });
   });
 });

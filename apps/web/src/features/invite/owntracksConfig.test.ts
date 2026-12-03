@@ -22,6 +22,7 @@ describe('OwnTracks config', () => {
       monitoring: 2,
       locatorDisplacement: 50,
       locatorInterval: 60,
+      moveModeLocatorInterval: 60,
     });
   });
 

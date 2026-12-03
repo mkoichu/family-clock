@@ -7,11 +7,12 @@ import { ConfirmButton } from '../../ui/ConfirmButton';
 import { Dialog } from '../../ui/Dialog';
 import { membersRepo } from '../data/repos';
 import { InviteDialog } from '../invite/InviteDialog';
+import { AddressSuggestions } from '../map/AddressSuggestions';
 import { useGeocoder } from '../map/geocoder';
 import { MEMBER_COLORS, memberColor } from './colors';
-import { resizeAvatar } from './resizeAvatar';
+import { AvatarCropper } from './AvatarCropper';
 
-type Field = 'name' | 'email' | 'phone' | 'home' | 'work' | 'avatar' | 'form';
+type Field = 'name' | 'email' | 'phone' | 'home' | 'work' | 'form';
 const FIELD_ERROR: Partial<Record<Field, string>> = {
   name: 'members.invalidName',
   email: 'members.invalidEmail',
@@ -31,6 +32,7 @@ export function MemberEditor({ member, onClose }: { member: Member; onClose(): v
   const [errors, setErrors] = useState<Partial<Record<Field, string>>>({});
   const [saving, setSaving] = useState(false);
   const [inviting, setInviting] = useState(false);
+  const [cropping, setCropping] = useState<File | null>(null);
 
   /** Keeps known coordinates when the text is unchanged; otherwise geocodes. */
   async function resolveAddress(text: string, known?: Address): Promise<Address | undefined | null> {
@@ -85,7 +87,14 @@ export function MemberEditor({ member, onClose }: { member: Member; onClose(): v
         {t(errors[f])}
       </span>
     );
-  const input = (id: Field, label: string, value: string, set: (v: string) => void, type = 'text') => (
+  const input = (
+    id: Field,
+    label: string,
+    value: string,
+    set: (v: string) => void,
+    type = 'text',
+    address = false,
+  ) => (
     <div className="field">
       <label htmlFor={`f-${id}`}>{label}</label>
       <input
@@ -95,7 +104,9 @@ export function MemberEditor({ member, onClose }: { member: Member; onClose(): v
         onChange={(e) => set(e.target.value)}
         aria-invalid={!!errors[id]}
         aria-describedby={errors[id] ? `err-${id}` : undefined}
+        {...(address && { autoComplete: 'off' })}
       />
+      {address && <AddressSuggestions text={value} onPick={set} />}
       {err(id)}
     </div>
   );
@@ -105,30 +116,38 @@ export function MemberEditor({ member, onClose }: { member: Member; onClose(): v
   return (
     <Dialog title={member.name} onClose={onClose}>
       <form onSubmit={(e) => void save(e)} noValidate>
-        <div className="field avatar-field">
-          <Avatar
-            src={avatar}
-            name={name || member.name}
-            size={96}
-            color={memberColor({ id: member.id, color })}
+        {cropping ? (
+          <AvatarCropper
+            file={cropping}
+            onDone={(url) => {
+              setAvatar(url);
+              setCropping(null);
+            }}
+            onCancel={() => setCropping(null)}
           />
-          <label className="big-button secondary">
-            <span aria-hidden="true">📷</span> {t('members.choosePhoto')}
-            <input
-              type="file"
-              accept="image/*"
-              className="visually-hidden"
-              onChange={(e) => {
-                const file = e.target.files?.[0];
-                if (file)
-                  resizeAvatar(file)
-                    .then(setAvatar)
-                    .catch(() => setErrors({ avatar: 'common.error' }));
-              }}
+        ) : (
+          <div className="field avatar-field">
+            <Avatar
+              src={avatar}
+              name={name || member.name}
+              size={96}
+              color={memberColor({ id: member.id, color })}
             />
-          </label>
-          {err('avatar')}
-        </div>
+            <label className="big-button secondary">
+              <span aria-hidden="true">📷</span> {t('members.choosePhoto')}
+              <input
+                type="file"
+                accept="image/*"
+                className="visually-hidden"
+                onChange={(e) => {
+                  const file = e.target.files?.[0];
+                  if (file) setCropping(file);
+                  e.target.value = ''; // choosing the same photo again still opens the cropper
+                }}
+              />
+            </label>
+          </div>
+        )}
         {input('name', t('members.name'), name, setName)}
         <fieldset className="field color-field">
           <legend>{t('members.color')}</legend>
@@ -152,10 +171,10 @@ export function MemberEditor({ member, onClose }: { member: Member; onClose(): v
             ))}
           </div>
         </fieldset>
+        {input('home', `🏠 ${t('members.home')}`, home, setHome, 'text', true)}
+        {input('work', `💼 ${t('members.work')}`, work, setWork, 'text', true)}
         {input('phone', t('members.phone'), phone, setPhone, 'tel')}
         {input('email', t('members.email'), email, setEmail, 'email')}
-        {input('home', `🏠 ${t('members.home')}`, home, setHome)}
-        {input('work', `💼 ${t('members.work')}`, work, setWork)}
         {err('form')}
         <div className="button-row">
           <BigButton type="submit" icon="💾" disabled={saving}>

@@ -9,7 +9,16 @@ const update = vi.fn(async () => {});
 const remove = vi.fn(async () => {});
 vi.mock('../data/repos', () => ({ placesRepo: { create, update, remove } }));
 const geocode = vi.fn(async (address: string) => ({ address, lat: 32.1, lng: 34.8 }));
-vi.mock('../map/geocoder', () => ({ useGeocoder: () => geocode }));
+const suggest = async (text: string) => [`${text} 5, Хайфа`];
+vi.mock('../map/geocoder', () => ({ useGeocoder: () => geocode, useAddressSuggest: () => suggest }));
+
+vi.mock('./EmojiSearch', () => ({
+  EmojiSearch: ({ onPick }: { onPick(e: string): void }) => (
+    <button type="button" onClick={() => onPick('👨‍👩‍👧‍👦')}>
+      library
+    </button>
+  ),
+}));
 
 const { PlaceEditor } = await import('./PlaceEditor');
 const onClose = vi.fn();
@@ -53,6 +62,23 @@ describe('PlaceEditor', () => {
     await userEvent.click(screen.getByRole('button', { name: /Сохранить/ }));
     expect(create).toHaveBeenCalledWith({ name: 'Пляж', icon: '🏖️', lat: 32.1, lng: 34.8, radiusM: 150 });
     expect(onClose).toHaveBeenCalled();
+  });
+
+  it('picking an address suggestion finds it at once', async () => {
+    render(<PlaceEditor onClose={onClose} />);
+    await userEvent.type(screen.getByLabelText(/Адрес/), 'Герцль');
+    await userEvent.click(await screen.findByRole('button', { name: /Герцль 5, Хайфа/ }));
+    expect(geocode).toHaveBeenLastCalledWith('Герцль 5, Хайфа');
+    expect(await screen.findByText(/Найдено: Герцль 5, Хайфа/)).toBeInTheDocument();
+  });
+
+  it('an icon from the emoji library is selected and saved, even a long family emoji', async () => {
+    const place: Place = { id: 'p1', name: 'Дача', icon: '🏖️', lat: 32, lng: 34, radiusM: 300 };
+    render(<PlaceEditor place={place} onClose={onClose} />);
+    await userEvent.click(screen.getByRole('button', { name: 'library' }));
+    expect(screen.getByRole('radio', { name: '👨‍👩‍👧‍👦' })).toBeChecked();
+    await userEvent.click(screen.getByRole('button', { name: /Сохранить/ }));
+    expect(update).toHaveBeenCalledWith('p1', expect.objectContaining({ icon: '👨‍👩‍👧‍👦' }));
   });
 
   it('edits an existing place with update', async () => {

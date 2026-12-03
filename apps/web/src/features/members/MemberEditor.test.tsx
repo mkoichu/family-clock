@@ -8,10 +8,18 @@ const update = vi.fn(async () => {});
 const remove = vi.fn(async () => {});
 vi.mock('../data/repos', () => ({ membersRepo: { update, remove } }));
 const geocode = vi.fn(async (address: string) => ({ address, lat: 32, lng: 34 }));
-vi.mock('../map/geocoder', () => ({ useGeocoder: () => geocode }));
+const suggest = async (text: string) => [`${text} 5, Хайфа`];
+vi.mock('../map/geocoder', () => ({ useGeocoder: () => geocode, useAddressSuggest: () => suggest }));
 
 vi.mock('../invite/InviteDialog', () => ({
   InviteDialog: ({ member }: { member: { name: string } }) => <div>invite dialog for {member.name}</div>,
+}));
+vi.mock('./AvatarCropper', () => ({
+  AvatarCropper: ({ file, onDone }: { file: File; onDone(url: string): void }) => (
+    <button type="button" onClick={() => onDone('data:image/webp;base64,CROP')}>
+      crop {file.name}
+    </button>
+  ),
 }));
 const { MemberEditor } = await import('./MemberEditor');
 
@@ -32,6 +40,36 @@ const setField = async (label: RegExp, value: string) => {
 };
 
 describe('MemberEditor', () => {
+  it('home and work come before phone and email', () => {
+    render(<MemberEditor member={anya} onClose={onClose} />);
+    const labels = [...document.querySelectorAll('.field > label')].map((l) => l.textContent);
+    const at = (re: RegExp) => labels.findIndex((l) => re.test(l ?? ''));
+    expect(at(/Дом/)).toBeLessThan(at(/Телефон/));
+    expect(at(/Работа/)).toBeLessThan(at(/Эл. почта/));
+  });
+
+  it('home and work suggest addresses while typing', async () => {
+    render(<MemberEditor member={anya} onClose={onClose} />);
+    await userEvent.type(screen.getByLabelText(/Работа/), 'Герцль');
+    await userEvent.click(await screen.findByRole('button', { name: /Герцль 5, Хайфа/ }));
+    expect(screen.getByLabelText(/Работа/)).toHaveValue('Герцль 5, Хайфа');
+  });
+
+  it('a chosen photo is framed in the cropper first, then saved', async () => {
+    render(<MemberEditor member={anya} onClose={onClose} />);
+    await userEvent.upload(
+      screen.getByLabelText(/Выбрать фото/),
+      new File(['x'], 'me.jpg', { type: 'image/jpeg' }),
+    );
+    await userEvent.click(screen.getByRole('button', { name: 'crop me.jpg' }));
+    expect(screen.queryByRole('button', { name: /crop/ })).toBeNull();
+    await userEvent.click(screen.getByRole('button', { name: /Сохранить/ }));
+    expect(update).toHaveBeenCalledWith(
+      'a',
+      expect.objectContaining({ avatar: 'data:image/webp;base64,CROP' }),
+    );
+  });
+
   it('shows a field error for an invalid phone and does not save', async () => {
     render(<MemberEditor member={anya} onClose={onClose} />);
     await setField(/Телефон/, 'call me');

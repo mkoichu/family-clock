@@ -45,14 +45,23 @@ test('capture the main screens', async ({ page }, info) => {
   await page.goto('/');
   await shot('login');
   await login(page, GRANDMA);
+  await page.getByRole('link', { name: /Список/ }).click();
   await page.getByText('Ира').waitFor();
   await shot('list');
   await page.getByRole('link', { name: /Часы/ }).click();
   await page.waitForTimeout(2000); // let the hands finish swinging
   await shot('clock');
-  await page.getByRole('button', { name: /Типы/ }).click();
+  await page.getByRole('button', { name: /Адреса/ }).click();
   await page.waitForTimeout(2000);
-  await shot('clock-types');
+  await shot('clock-world');
+  await page.getByRole('button', { name: /^Вера/ }).hover({ force: true }); // a crowded hand pops up over its neighbours
+  await page.waitForTimeout(400);
+  await shot('clock-hover');
+  const size = page.viewportSize()!;
+  await page.setViewportSize({ width: size.height, height: size.width }); // turned sideways
+  await page.waitForTimeout(400);
+  await shot('clock-rotated');
+  await page.setViewportSize(size);
   await page.getByRole('button', { name: /Места/ }).click();
   await page.getByRole('link', { name: /Карта/ }).click();
   await shot('map');

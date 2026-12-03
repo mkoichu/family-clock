@@ -53,8 +53,6 @@
     "lost": "Lost?",
     "somewhere": "Somewhere",
     "unavailable": "Unavailable",
-    "special": "Special place",
-    "israel": "In Israel",
     "abroad": "Abroad"
   },
   "members": {
@@ -84,7 +82,10 @@
     "statusRevoked": "Stopped sharing",
     "pending": "Waiting for an answer",
     "color": "Color",
-    "resendWarning": "A new link disconnects {{name}}’s phone until they tap “Connect” again. Continue?"
+    "resendWarning": "A new link disconnects {{name}}’s phone until they tap “Connect” again. Continue?",
+    "cropHint": "Drag the photo and zoom so the face fits the circle.",
+    "zoom": "Zoom",
+    "usePhoto": "Done"
   },
   "places": {
     "title": "Special places",
@@ -99,7 +100,8 @@
     "needLocation": "Pick the place on the map or find its address",
     "invalidName": "Enter a name (up to 40 letters)",
     "removeConfirm": "Delete the place “{{name}}”?",
-    "found": "Found: {{address}}"
+    "found": "Found: {{address}}",
+    "moreIcons": "More icons…"
   },
   "map": {
     "searchPlaceholder": "Find by name",
@@ -113,8 +115,8 @@
   "clock": {
     "title": "Family Clock",
     "modePlaces": "Places",
-    "modeTypes": "Types",
-    "modeLabel": "What the clock shows"
+    "modeLabel": "What the clock shows",
+    "modeWorld": "Addresses"
   },
   "invite": {
     "title": "Invite a family member",
@@ -126,13 +128,13 @@
     "copy": "Copy link",
     "copied": "Link copied!",
     "subject": "Invitation to Family Clock",
-    "message": "Hi {{name}}! We invite you to Family Clock so grandma and grandpa can see where you are. Open this link: {{link}}",
+    "message": "Hi {{name}}! We invite you to Family Clock so Lubochka and grandpa can see where you are. Open this link: {{link}}",
     "full": "The family already has 30 people, which is the maximum"
   },
   "join": {
     "title": "Invitation to Family Clock",
     "hello": "Hello, {{name}}!",
-    "intro": "Your family invites you to share your location so grandma and grandpa can see where you are. It takes 2 minutes.",
+    "intro": "Your family invites you to share your location so Lubochka and grandpa can see where you are. It takes 2 minutes.",
     "step1": "Install the free OwnTracks app",
     "step1AppStore": "Get it on the App Store",
     "step1Play": "Get it on Google Play",
@@ -158,7 +160,14 @@
     "retry": "Try again",
     "step2Hint": "OwnTracks shows the settings — tap «Apply» at the bottom (older versions: ✓ at the top right). Done!",
     "step3Hint": "Android: choose “Allow all the time”. If asked about battery optimization, let OwnTracks run in the background.",
-    "stepAndroidSetup": "Android: open OwnTracks and go through the welcome screens. Then ☰ → Preferences → Remote Control → turn on “Allow external configuration” → ENABLE."
+    "stepAndroidSetup": "Android: open OwnTracks and go through the welcome screens. Then ☰ → Preferences → Remote Control → turn on “Allow external configuration” → ENABLE.",
+    "waitingTitle": "Waiting for your phone…",
+    "waitingText": "Follow the steps below. When your phone sends its location, a ✅ appears here: this page checks by itself.",
+    "workingTitle": "It works!",
+    "workingText": "Your phone sent its location {{time}}. Nothing else to do.",
+    "showSteps": "How to connect",
+    "manualTitle": "Did the Connect button not work? Set it up by hand",
+    "manualText": "In OwnTracks open the connection settings (Preferences → Connection), choose Mode «HTTP», turn on Authentication and enter:"
   },
   "admin": {
     "title": "Who can view",

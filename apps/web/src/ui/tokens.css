@@ -614,11 +614,37 @@ hr {
   flex-direction: column;
   align-items: center;
 }
+/* The clock fills the space between header and tab bar and scales to fit it whole, in any orientation. */
+.shell:has(.clock-page) {
+  height: 100dvh;
+}
+.shell:has(.clock-page) .shell-main {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  padding-top: 10px;
+}
+.clock-page {
+  flex: 1;
+  min-height: 0;
+}
 .clock-face {
-  width: min(100%, calc(100dvh - 210px));
-  min-width: 300px;
-  height: auto;
+  flex: 1 1 0;
+  width: 100%;
+  min-height: 160px;
   user-select: none;
+}
+@media (max-height: 520px) {
+  :root {
+    --tabbar-h: 60px;
+  }
+  .clock-mode .big-button {
+    min-height: 40px;
+    padding: 2px 10px;
+  }
+  .tab {
+    min-height: 48px;
+  }
 }
 .slot-icon {
   font-size: 46px;
@@ -653,7 +679,7 @@ hr {
 }
 .hand-initials {
   font-family: var(--font-display);
-  font-size: 38px;
+  font-size: 28px;
   font-weight: 700;
   fill: #fff;
 }
@@ -773,9 +799,15 @@ a.big-button {
 .clock-hand.stale {
   opacity: 0.55;
 }
-.clock-hand:hover .hand-head > g,
-.clock-hand:focus-visible .hand-head > g {
-  filter: brightness(1.15);
+.hand-pop {
+  transform-box: fill-box;
+  transform-origin: 50% 33%; /* the head's centre: the name tag hangs below it */
+  transition: transform 0.2s ease-out;
+}
+.clock-hand:hover .hand-pop,
+.clock-hand:focus-visible .hand-pop {
+  transform: scale(1.55);
+  filter: brightness(1.1);
 }
 .clock-mode {
   display: flex;
@@ -790,4 +822,200 @@ a.big-button {
   min-height: 52px;
   padding: 6px 12px;
   font-size: var(--text-base);
+}
+
+/* Header: special places sit apart from the three view tabs */
+.header-links {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+.places-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  padding: 0 14px;
+  border-radius: 999px;
+  border: 2px solid var(--color-gold);
+  color: #fff;
+  font-weight: 700;
+  text-decoration: none;
+  white-space: nowrap;
+}
+.places-link:hover {
+  background: var(--color-navy-light);
+}
+
+/* Map page fills the screen exactly: header, toolbar, map, tab bar, no page scroll */
+.shell:has(.map-page) {
+  height: 100dvh;
+}
+.shell:has(.map-page) .shell-main {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  padding-top: 10px;
+}
+.map-page {
+  flex: 1;
+  min-height: 0;
+  gap: 8px;
+}
+.map-page .map-full {
+  flex: 1;
+  height: auto;
+  min-height: 240px;
+}
+@media (max-width: 600px) {
+  .shell-header h1 {
+    font-size: var(--text-lg);
+  }
+  .map-toolbar {
+    flex-wrap: nowrap;
+    gap: 8px;
+  }
+  .map-search {
+    min-width: 0;
+  }
+  .map-toolbar .big-button {
+    padding: 0 12px;
+    font-size: 18px;
+    white-space: nowrap;
+  }
+  .map-message {
+    font-size: 17px;
+  }
+}
+
+/* Address suggestions push the form down instead of covering it */
+.field > .search-results {
+  position: static;
+}
+.member-list > .search-input {
+  margin-bottom: 4px;
+}
+
+/* "More icons": quiet until asked */
+.link-button {
+  border: none;
+  background: none;
+  padding: 8px 4px;
+  color: var(--color-navy-light);
+  font-size: var(--text-base);
+  text-decoration: underline;
+  text-underline-offset: 4px;
+  cursor: pointer;
+}
+.emoji-search {
+  grid-column: 1 / -1;
+  width: 100%;
+}
+.emoji-search emoji-picker {
+  width: 100%;
+  height: 360px;
+  --border-radius: 12px;
+  --background: #fffaf0;
+  --emoji-size: 1.8rem;
+}
+
+/* Profile photo framing */
+.crop-area {
+  position: relative;
+  height: min(70vw, 320px);
+  border-radius: var(--radius);
+  overflow: hidden;
+  background: #111;
+}
+.zoom-slider {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 12px;
+}
+.zoom-slider input {
+  flex: 1;
+  accent-color: var(--color-navy);
+}
+.avatar-cropper {
+  margin-bottom: 18px;
+}
+
+/* Join page: is the phone sending yet? */
+.join-status {
+  padding: 12px 16px;
+  border-radius: 12px;
+  background: var(--color-parchment);
+}
+.join-status.ok {
+  background: #e3f1e5;
+  color: var(--color-ok);
+}
+.join-help > summary {
+  min-height: var(--tap);
+  display: flex;
+  align-items: center;
+  font-weight: 700;
+  color: var(--color-navy);
+  cursor: pointer;
+}
+.manual-settings code {
+  word-break: break-all;
+  user-select: all;
+}
+
+/* Narrow phones: the 🕰️ alone is the home link, so the header stays one line */
+@media (max-width: 440px) {
+  .app-title {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+  .shell-header h1 {
+    font-size: 40px;
+  }
+}
+
+/* Phone turned sideways: slim header and tab bar, the mode switch beside the clock */
+@media (max-height: 520px) and (orientation: landscape) {
+  :root {
+    --tabbar-h: 52px;
+  }
+  .shell-header {
+    padding-top: max(4px, env(safe-area-inset-top));
+    padding-bottom: 4px;
+  }
+  .shell-header h1 {
+    font-size: var(--text-lg);
+  }
+  .places-link,
+  .back-button {
+    min-height: 40px;
+  }
+  .tab {
+    flex-direction: row;
+    gap: 8px;
+    min-height: 44px;
+  }
+  .tab-icon {
+    font-size: 22px;
+  }
+  .clock-page {
+    flex-direction: row;
+    justify-content: center;
+    gap: 16px;
+  }
+  .clock-mode {
+    flex-direction: column;
+    margin: 0;
+  }
+  .clock-face {
+    flex: 0 1 auto;
+    width: auto;
+    height: 100%;
+    max-width: 100%;
+  }
 }

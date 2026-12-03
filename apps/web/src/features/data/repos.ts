@@ -68,7 +68,7 @@ export const invitesApi = {
   },
   async respond(req: InviteRespondRequest) {
     return (
-      await httpsCallable<InviteRespondRequest, { name: string; status: MemberStatus }>(
+      await httpsCallable<InviteRespondRequest, { name: string; status: MemberStatus; lastSeen?: number }>(
         functions,
         'respondInvite',
       )(req)
