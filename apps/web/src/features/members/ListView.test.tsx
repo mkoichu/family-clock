@@ -30,6 +30,14 @@ const anya: Member = {
 const row = (name: string) => screen.getByRole('button', { name: new RegExp(name) });
 
 describe('ListView', () => {
+  it('someone driving shows 🚗 В дороге with the direction and the city passed', () => {
+    renderWithFamily(<ListView />, {
+      members: [anya],
+      locations: { a: { ...fresh(32.06, 34.76), vel: 80, cog: 180 } },
+    });
+    expect(within(row('Аня')).getByText('🚗 В дороге ↓ Ю (Тель-Авив)')).toBeInTheDocument();
+  });
+
   it('the search box filters people by name, sharing or not', async () => {
     renderWithFamily(<ListView />, {
       members: [

@@ -49,8 +49,7 @@
   "slots": {
     "home": "Home",
     "work": "At work",
-    "travel": "On the way",
-    "lost": "Lost?",
+    "travel": "On the road",
     "somewhere": "Somewhere",
     "unavailable": "Unavailable",
     "abroad": "Abroad"
@@ -190,5 +189,15 @@
     "pink": "Raspberry",
     "brown": "Brown",
     "slate": "Grey"
+  },
+  "dir": {
+    "N": "N",
+    "NE": "NE",
+    "E": "E",
+    "SE": "SE",
+    "S": "S",
+    "SW": "SW",
+    "W": "W",
+    "NW": "NW"
   }
 }

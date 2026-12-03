@@ -3,6 +3,7 @@ import type { TFunction } from 'i18next';
 import { relativeTime } from '../../i18n';
 import type { FamilyEntry } from '../data/family';
 import { memberColor } from '../members/colors';
+import { inTransit, transitLabel } from '../members/transit';
 
 export interface DialSlot {
   key: string;
@@ -81,6 +82,11 @@ function assign(entries: FamilyEntry[], places: Place[], t: TFunction, mode: Clo
   const add = (s: DialSlot) => (extra.set(s.key, s), s.key);
   const keys = entries.map((e) => {
     if (!e.location) return 'unavailable';
+    if (!e.stale && inTransit(e.location)) {
+      const { head, city } = transitLabel(e.member, e.location, t);
+      const lines = city ? [head, `(${city})`] : [head];
+      return add({ key: `transit:${lines.join('|')}`, icon: '🚗', lines, title: lines.join(' ') });
+    }
     if (mode === 'world') return add(elsewhere(e, withPlace, t));
     // Where they were at the fix time, so a stale member still points at where they were last seen.
     const s = resolveSlot(e.member, e.location, places, e.location.tst * 1000);

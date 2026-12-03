@@ -8,6 +8,9 @@ export interface Location extends LatLng {
   acc?: number;
   tst: number;
   batt?: number;
+  /** Speed in km/h and heading in degrees, when the phone knows them (moving). */
+  vel?: number;
+  cog?: number;
 }
 
 export type MemberStatus = 'invited' | 'active' | 'declined' | 'revoked';

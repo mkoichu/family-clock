@@ -36,7 +36,7 @@ export async function handleOwnTracks(
 
   const parsed = ownTracksLocationSchema.safeParse(body);
   if (!parsed.success) return OK;
-  const { lat, lon, tst, acc, batt } = parsed.data;
+  const { lat, lon, tst, acc, batt, vel, cog } = parsed.data;
 
   if (tst > deps.nowMs() / 1000 + MAX_FUTURE_S) return OK;
   const last = await deps.getLastTst(creds.user);
@@ -48,6 +48,8 @@ export async function handleOwnTracks(
     tst,
     ...(acc !== undefined && { acc }),
     ...(batt !== undefined && { batt }),
+    ...(vel !== undefined && { vel }),
+    ...(cog !== undefined && { cog }),
   });
   return OK;
 }

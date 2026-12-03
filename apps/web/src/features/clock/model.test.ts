@@ -105,6 +105,29 @@ describe('buildClock', () => {
     expect(hands.find((h) => h.id === 'b')!.color).toBe(memberColor({ id: 'b' }));
   });
 
+  describe('on the road (fresh fix at 30 km/h or more)', () => {
+    const driving = (agoMin = 1): Location => ({ ...at(32.2, 34.85, agoMin), vel: 90, cog: 45 });
+    const near = { ...tlvCafe(32.1, 34.8), placeName: 'Cafe' }; // ~13 km back: the city still counts
+
+    it.each(['places', 'world'] as const)(
+      '%s mode: 🚗 "В дороге", the direction and the city passed',
+      (mode) => {
+        const { dial, hands } = clock([m('a', 'Аня', { home, placeInfo: near })], { a: driving() }, [], mode);
+        const slot = dial.find((s) => s.icon === '🚗')!;
+        expect(slot.lines).toEqual(['В дороге ↗ СВ', '(Тель-Авив)']);
+        expect(hands[0]!.title).toBe('Аня — В дороге ↗ СВ (Тель-Авив)');
+      },
+    );
+
+    it('a far-away last city is left out; a stale fix is not "on the road"', () => {
+      const rome = { ...tlvCafe(41.9, 12.5) };
+      expect(clock([m('a', 'Аня', { placeInfo: rome })], { a: driving() }).dial.at(-1)!.lines).toEqual([
+        'В дороге ↗ СВ',
+      ]);
+      expect(clock([m('a', 'Аня')], { a: driving(120) }).dial.map((s) => s.icon)).not.toContain('🚗');
+    });
+  });
+
   describe('world mode: where on earth, not which kind of place', () => {
     const world = (members: Member[], locations: Record<string, Location>, places: Place[] = []) =>
       clock(members, locations, places, 'world');

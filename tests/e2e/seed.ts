@@ -37,14 +37,27 @@ export async function seedFamily() {
     await new Promise((r) => setTimeout(r, 200));
 }
 
-export async function postOwnTracks(memberId: string, token: string, lat: number, lng: number) {
+export async function postOwnTracks(
+  memberId: string,
+  token: string,
+  lat: number,
+  lng: number,
+  extra: { vel?: number; cog?: number } = {},
+) {
   return fetch(`${FUNCTIONS}/owntracks`, {
     method: 'POST',
     headers: {
       'content-type': 'application/json',
       authorization: `Basic ${Buffer.from(`${memberId}:${token}`).toString('base64')}`,
     },
-    body: JSON.stringify({ _type: 'location', lat, lon: lng, tst: Math.floor(Date.now() / 1000), acc: 10 }),
+    body: JSON.stringify({
+      _type: 'location',
+      lat,
+      lon: lng,
+      tst: Math.floor(Date.now() / 1000),
+      acc: 10,
+      ...extra,
+    }),
   });
 }
 

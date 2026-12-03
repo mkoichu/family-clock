@@ -68,6 +68,11 @@ describe('handleOwnTracks', () => {
     ]);
   });
 
+  it('keeps speed (km/h) and heading when the phone sends them: the app shows who is on the road', async () => {
+    await handleOwnTracks(deps, GOOD, { _type: 'location', lat: 1, lon: 2, tst: 5, vel: 90, cog: 315 });
+    expect(written[0]!.loc).toEqual({ lat: 1, lng: 2, tst: 5, vel: 90, cog: 315 });
+  });
+
   it('omits acc and batt when absent', async () => {
     await handleOwnTracks(deps, GOOD, { _type: 'location', lat: 1, lon: 2, tst: 5 });
     expect(written[0]!.loc).toEqual({ lat: 1, lng: 2, tst: 5 });

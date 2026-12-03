@@ -13,6 +13,8 @@ export const ownTracksLocationSchema = z.looseObject({
   tst: z.number().int().positive(),
   acc: z.number().nonnegative().optional(),
   batt: z.number().min(0).max(100).optional(),
+  vel: z.number().nonnegative().optional(), // km/h
+  cog: z.number().min(0).max(360).optional(), // heading, degrees from north
 });
 
 /** Any OwnTracks message: a strictly validated location, or any other `_type` passed through. */

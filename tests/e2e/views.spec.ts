@@ -22,6 +22,12 @@ test('the clock: Unavailable before any data, Home after a post at home, in both
   await page.getByRole('button', { name: /Адреса/ }).click();
   await expect(page.getByRole('button', { name: 'Аня Койху — Где-то' })).toBeVisible();
   await expect(page.locator('text.slot-text', { hasText: 'Дома' })).toHaveCount(0);
+  // Driving north-east at 90 km/h: "on the road" with the direction, in either mode.
+  await new Promise((r) => setTimeout(r, 5_100)); // the ingest keeps at most one fix per 5 s
+  await postOwnTracks('m1', TOKEN, 32.2, 34.9, { vel: 90, cog: 45 });
+  await expect(page.getByRole('button', { name: 'Аня Койху — В дороге ↗ СВ' })).toBeVisible({
+    timeout: 3_000,
+  });
 });
 
 test('map search centers the member and "Show everyone" works', async ({ page }) => {
