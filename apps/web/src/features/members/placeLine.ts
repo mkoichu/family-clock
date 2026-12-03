@@ -9,7 +9,7 @@ export function placeLine(
   t: TFunction,
 ): { text: string; photoUri?: string } {
   const { member, location } = entry;
-  if (!location) return { text: t('status.noLocationYet') };
+  if (!location) return { text: t('status.unavailable') };
   // Where they were at the time of the fix, so a stale entry still says where they were last seen.
   const slot = resolveSlot(member, location, places, location.tst * 1000);
   if (slot.kind === 'home') return { text: `🏠 ${t('slots.home')}` };

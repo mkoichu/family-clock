@@ -28,8 +28,12 @@ const m = (id: string, name: string, extra: Partial<Member> = {}): Member => ({
   ...extra,
 });
 
-const clock = (members: Member[], locations: Record<string, Location>, places: Place[] = []) =>
-  buildClock(buildFamily(members, locations, places, NOW), places, i18n.t, NOW);
+const clock = (
+  members: Member[],
+  locations: Record<string, Location>,
+  places: Place[] = [],
+  mode: 'places' | 'types' = 'places',
+) => buildClock(buildFamily(members, locations, places, NOW), places, i18n.t, NOW, mode);
 
 beforeAll(() => i18n.changeLanguage('ru'));
 
@@ -75,8 +79,12 @@ describe('buildClock', () => {
     expect(dial.at(-1)).toMatchObject({ key: 'somewhere', icon: '🧭', lines: ['Где-то'] });
   });
 
-  it('a member without any location has no hand', () => {
-    expect(clock([m('a', 'Аня')], {}).hands).toEqual([]);
+  it('a member without any location points at "Unavailable", which appears only when needed', () => {
+    expect(clock([], {}).dial.map((s) => s.key)).not.toContain('unavailable');
+    const { dial, hands } = clock([m('a', 'Аня')], {});
+    expect(dial.at(-1)).toMatchObject({ key: 'unavailable', icon: '❓', lines: ['Недоступно'] });
+    expect(hands[0]).toMatchObject({ id: 'a', angle: (360 / dial.length) * (dial.length - 1) });
+    expect(hands[0]!.title).toBe('Аня — Недоступно');
   });
 
   it('a stale member points where last seen, marked stale', () => {
@@ -113,5 +121,51 @@ describe('buildClock', () => {
     });
     expect(hands.find((h) => h.id === 'a')!.color).toBe('#a3306b');
     expect(hands.find((h) => h.id === 'b')!.color).toBe(memberColor({ id: 'b' }));
+  });
+
+  describe('types mode', () => {
+    const rome = info(41.89, 12.49, {
+      city: 'Рим',
+      country: 'Италия',
+      countryCode: 'IT',
+      placeName: 'Колизей',
+    });
+    const members = [
+      m('h', 'Дом', { home }),
+      m('p', 'Пляж', {}),
+      m('i', 'Израиль', { placeInfo: tlvCafe() }),
+      m('a', 'Абroad', { placeInfo: rome }),
+      m('u', 'Нет'),
+    ];
+    const locations = {
+      h: at(31, 34),
+      p: at(32.05, 34.75),
+      i: at(32.08, 34.78),
+      a: at(41.89, 12.49),
+    };
+
+    it('dial: Home, Work, Special place, In Israel, Abroad, then Unavailable when needed', () => {
+      const { dial } = clock(members, locations, [beach], 'types');
+      expect(dial.map((s) => s.key)).toEqual(['home', 'work', 'special', 'israel', 'abroad', 'unavailable']);
+      expect(dial.map((s) => s.icon)).toEqual(['🏠', '💼', '⭐', '📍', '✈️', '❓']);
+    });
+
+    it('each member points at their type', () => {
+      const { dial, hands } = clock(members, locations, [beach], 'types');
+      const slotOf = (id: string) =>
+        dial[Math.round(hands.find((h) => h.id === id)!.angle / (360 / dial.length))]!.key;
+      expect(['h', 'p', 'i', 'a', 'u'].map(slotOf)).toEqual([
+        'home',
+        'special',
+        'israel',
+        'abroad',
+        'unavailable',
+      ]);
+    });
+
+    it('unknown country counts as Israel', () => {
+      const { dial, hands } = clock([m('x', 'X')], { x: at(32.5, 35) }, [], 'types');
+      expect(dial[Math.round(hands[0]!.angle / (360 / dial.length))]!.key).toBe('israel');
+    });
   });
 });

@@ -64,51 +64,83 @@ function fixedDial(places: Place[], t: TFunction): DialSlot[] {
   ];
 }
 
-/** Where each located member is on the clock (as of their last fix), and the dial that holds them. */
-function assign(entries: FamilyEntry[], places: Place[], t: TFunction, withPlace: boolean) {
-  const dial = fixedDial(places, t);
-  const extra = new Map<string, DialSlot>();
-  const keys = entries.map((e) => {
-    // Where they were at the fix time, so a stale member still points at where they were last seen.
-    const slot = resolveSlot(e.member, e.location!, places, e.location!.tst * 1000);
-    if (slot.kind === 'home' || slot.kind === 'work') return slot.kind;
-    if (slot.kind === 'place' && places.some((p) => p.id === slot.placeId)) return `place:${slot.placeId}`;
-    const s = elsewhere(e, withPlace, t);
-    extra.set(s.key, s);
-    return s.key;
-  });
-  const sortedExtra = [...extra.values()].sort((a, b) => a.title.localeCompare(b.title));
-  return { dial: [...dial, ...sortedExtra], keys };
+export type ClockMode = 'places' | 'types';
+
+const slot = (key: string, icon: string, text: string): DialSlot => ({
+  key,
+  icon,
+  lines: [text],
+  title: text,
+});
+
+function typesDial(t: TFunction): DialSlot[] {
+  return [
+    slot('home', '🏠', t('slots.home')),
+    slot('work', '💼', t('slots.work')),
+    slot('special', '⭐', t('slots.special')),
+    slot('israel', '📍', t('slots.israel')),
+    slot('abroad', '✈️', t('slots.abroad')),
+  ];
 }
 
-export function buildClock(entries: FamilyEntry[], places: Place[], t: TFunction, nowMs: number) {
-  const located = entries.filter((e) => e.location);
-  let { dial, keys } = assign(located, places, t, true);
-  if (dial.length > MAX_SLOTS) ({ dial, keys } = assign(located, places, t, false));
+/** Each member's slot key (as of their last fix) and the dial that holds them. */
+function assign(entries: FamilyEntry[], places: Place[], t: TFunction, mode: ClockMode, withPlace: boolean) {
+  const dial = mode === 'types' ? typesDial(t) : fixedDial(places, t);
+  const extra = new Map<string, DialSlot>();
+  const keys = entries.map((e) => {
+    if (!e.location) return 'unavailable';
+    // Where they were at the fix time, so a stale member still points at where they were last seen.
+    const s = resolveSlot(e.member, e.location, places, e.location.tst * 1000);
+    if (s.kind === 'home' || s.kind === 'work') return s.kind;
+    if (s.kind === 'place' && places.some((p) => p.id === s.placeId))
+      return mode === 'types' ? 'special' : `place:${s.placeId}`;
+    if (mode === 'types') {
+      const code = e.member.placeInfo?.countryCode;
+      return code && code !== HOME_COUNTRY ? 'abroad' : 'israel'; // unknown country: assume home country
+    }
+    const el = elsewhere(e, withPlace, t);
+    extra.set(el.key, el);
+    return el.key;
+  });
+  const sortedExtra = [...extra.values()].sort((a, b) => a.title.localeCompare(b.title));
+  const unavailable = keys.includes('unavailable') ? [slot('unavailable', '❓', t('slots.unavailable'))] : [];
+  return { dial: [...dial, ...sortedExtra, ...unavailable], keys };
+}
+
+export function buildClock(
+  entries: FamilyEntry[],
+  places: Place[],
+  t: TFunction,
+  nowMs: number,
+  mode: ClockMode = 'places',
+) {
+  let { dial, keys } = assign(entries, places, t, mode, true);
+  if (dial.length > MAX_SLOTS) ({ dial, keys } = assign(entries, places, t, mode, false));
 
   const step = 360 / dial.length;
   const groups = new Map<string, number[]>();
   keys.forEach((k, i) => groups.set(k, [...(groups.get(k) ?? []), i]));
 
-  const hands: ClockHand[] = located.map((e, i) => {
+  const hands: ClockHand[] = entries.map((e, i) => {
     const key = keys[i]!;
-    const slot = dial.find((s) => s.key === key)!;
+    const slotOf = dial.find((s) => s.key === key)!;
     const group = groups.get(key)!;
     const k = group.indexOf(i);
     const spread = Math.min(step * SPREAD_SHARE, (group.length - 1) * SPREAD_DEG);
     const offset = group.length > 1 ? (k / (group.length - 1) - 0.5) * spread : 0;
-    const seen = e.stale
-      ? ` · ${t('status.lastSeen', { time: relativeTime(e.location!.tst * 1000, nowMs) })}`
-      : '';
+    const seen =
+      e.location && e.stale
+        ? ` · ${t('status.lastSeen', { time: relativeTime(e.location.tst * 1000, nowMs) })}`
+        : '';
     return {
       id: e.member.id,
       name: e.member.name,
       avatar: e.member.avatar,
       color: memberColor(e.member),
-      angle: dial.indexOf(slot) * step + offset,
+      angle: dial.indexOf(slotOf) * step + offset,
       length: LENGTHS[k % LENGTHS.length]!,
       stale: e.stale,
-      title: `${e.member.name} — ${slot.title}${seen}`,
+      title: `${e.member.name} — ${slotOf.title}${seen}`,
     };
   });
   return { dial, hands };

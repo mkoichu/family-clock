@@ -777,3 +777,17 @@ a.big-button {
 .clock-hand:focus-visible .hand-head > g {
   filter: brightness(1.15);
 }
+.clock-mode {
+  display: flex;
+  flex-wrap: nowrap;
+  justify-content: center;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+.clock-mode .big-button {
+  flex: 1 1 0;
+  max-width: 200px;
+  min-height: 52px;
+  padding: 6px 12px;
+  font-size: var(--text-base);
+}

@@ -5,19 +5,24 @@ test.beforeEach(seedFamily);
 
 test('an OwnTracks post appears in the List within 3 s', async ({ page }) => {
   await login(page, GRANDMA);
-  await expect(page.getByText('Пока нет данных о местоположении')).toBeVisible();
+  await expect(page.getByText('❓ Недоступно — нет данных о местоположении')).toBeVisible();
   expect((await postOwnTracks('m1', TOKEN, 33.1, 35.1)).status).toBe(200);
   await expect(page.getByText(/Обновлено/)).toBeVisible({ timeout: 3_000 });
 });
 
-test('the clock gets a hand pointing Home after a post at home', async ({ page }) => {
+test('the clock: Unavailable before any data, Home after a post at home, in both modes', async ({ page }) => {
   await login(page, GRANDMA);
   await page.getByRole('link', { name: /Часы/ }).click();
-  await expect(page.getByRole('button', { name: /Аня Койху/ })).toHaveCount(0); // no location yet: no hand
-  await expect(page.getByText('Потерялся?')).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Аня Койху — Недоступно' })).toBeVisible(); // no data yet
   await postOwnTracks('m1', TOKEN, HOME.lat, HOME.lng);
   const hand = page.getByRole('button', { name: 'Аня Койху — Дома' });
   await expect(hand).toHaveAttribute('style', /rotate\(0deg\)/, { timeout: 3_000 });
+  await page.getByRole('button', { name: /Типы/ }).click(); // place types: still Home, now with "Abroad" on the dial
+  await expect(page.locator('text.slot-text', { hasText: 'За границей' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Аня Койху — Дома' })).toHaveAttribute(
+    'style',
+    /rotate\(0deg\)/,
+  );
 });
 
 test('map search centers the member and "Show everyone" works', async ({ page }) => {

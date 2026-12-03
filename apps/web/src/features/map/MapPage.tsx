@@ -14,6 +14,7 @@ export function MapPage() {
   const { t } = useTranslation();
   const { entries, places } = useFamily();
   const located = useMemo(() => entries.filter((e) => e.location), [entries]);
+  const unavailable = entries.filter((e) => !e.location).map((e) => e.member.name);
   const [query, setQuery] = useState('');
   const [focus, setFocus] = useState<LatLng | null>(null);
   const [showAll, setShowAll] = useState(false);
@@ -87,6 +88,11 @@ export function MapPage() {
           {t('map.showEveryone')}
         </BigButton>
       </div>
+      {unavailable.length > 0 && (
+        <p className="map-message unavailable" role="status" aria-label={t('map.unavailableLabel')}>
+          {t('map.unavailable', { names: unavailable.join(', ') })}
+        </p>
+      )}
       {message && (
         <p className="map-message" role="status">
           {message}

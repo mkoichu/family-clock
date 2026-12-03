@@ -43,14 +43,19 @@
     "noLocationYet": "No location yet",
     "lastSeen": "Last seen {{time}}",
     "updated": "Updated {{time}}",
-    "justNow": "just now"
+    "justNow": "just now",
+    "unavailable": "❓ Unavailable — no location data"
   },
   "slots": {
     "home": "Home",
     "work": "At work",
     "travel": "On the way",
     "lost": "Lost?",
-    "somewhere": "Somewhere"
+    "somewhere": "Somewhere",
+    "unavailable": "Unavailable",
+    "special": "Special place",
+    "israel": "In Israel",
+    "abroad": "Abroad"
   },
   "members": {
     "title": "Family",
@@ -101,10 +106,15 @@
     "showEveryone": "Show everyone",
     "nobodyToShow": "Nobody is visible on the map right now",
     "noResults": "Nobody found",
-    "tapToPick": "Tap the map to pick a place"
+    "tapToPick": "Tap the map to pick a place",
+    "unavailable": "❓ Unavailable (no data): {{names}}",
+    "unavailableLabel": "Unavailable"
   },
   "clock": {
-    "title": "Family Clock"
+    "title": "Family Clock",
+    "modePlaces": "Places",
+    "modeTypes": "Types",
+    "modeLabel": "What the clock shows"
   },
   "invite": {
     "title": "Invite a family member",

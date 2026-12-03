@@ -59,9 +59,9 @@ describe('ListView', () => {
     expect(r.querySelector('img[src="https://x/p.jpg"]')).not.toBeNull();
   });
 
-  it('shows "no location yet" in Russian', () => {
+  it('shows "Unavailable" when there is no location data', () => {
     renderWithFamily(<ListView />, { members: [{ id: 'z', name: 'Зоя', status: 'active' }] });
-    expect(within(row('Зоя')).getByText('Пока нет данных о местоположении')).toBeInTheDocument();
+    expect(within(row('Зоя')).getByText('❓ Недоступно — нет данных о местоположении')).toBeInTheDocument();
   });
 
   it('shows "last seen" for a stale location', () => {

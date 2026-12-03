@@ -99,6 +99,16 @@ describe('MapPage', () => {
     expect(lastProps!.fitTo).toBeNull();
   });
 
+  it('lists members without location data as unavailable', () => {
+    renderWithFamily(<MapPage />, { members: [anya, boris], locations: { a: fresh(32, 34.8) } });
+    expect(screen.getByRole('status', { name: /Недоступно/ })).toHaveTextContent('Борис');
+  });
+
+  it('no "unavailable" strip when everyone has a location', () => {
+    renderWithFamily(<MapPage />, { members: [anya], locations: { a: fresh(32, 34.8) } });
+    expect(screen.queryByRole('status', { name: /Недоступно/ })).toBeNull();
+  });
+
   it('passes only members with a location to the map', () => {
     renderWithFamily(<MapPage />, { members: [anya, boris], locations: { a: fresh(32, 34.8) } });
     expect(lastProps!.entries.map((e) => e.member.id)).toEqual(['a']);

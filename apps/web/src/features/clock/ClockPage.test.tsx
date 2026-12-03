@@ -1,5 +1,6 @@
 import type { Member, Place } from '@family-clock/shared';
 import { screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { fresh, renderWithFamily } from '../../test/renderWithFamily';
 
@@ -34,6 +35,30 @@ describe('ClockPage', () => {
   it('a member somewhere unknown gets a "Somewhere" slot, not "Lost"', () => {
     renderWithFamily(<ClockPage />, { members: [anya], places: [], locations: { a: fresh(32.5, 35) } });
     expect(screen.getAllByText('Где-то').length).toBeGreaterThan(0);
+  });
+
+  it('a toggle switches between specific places and place types, and remembers it', async () => {
+    localStorage.clear();
+    const { unmount } = renderWithFamily(<ClockPage />, {
+      members: [anya],
+      places: [beach],
+      locations: { a: fresh(31, 34) },
+    });
+    expect(screen.getByRole('button', { name: /Места/ })).toHaveAttribute('aria-pressed', 'true');
+    expect(screen.getByText('Пляж', { selector: 'text' })).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: /Типы/ }));
+    expect(screen.getByRole('button', { name: /Типы/ })).toHaveAttribute('aria-pressed', 'true');
+    expect(screen.queryByText('Пляж', { selector: 'text' })).toBeNull();
+    expect(screen.getByText('За границей', { selector: 'text' })).toBeInTheDocument();
+    unmount();
+    renderWithFamily(<ClockPage />, { members: [anya], places: [beach], locations: { a: fresh(31, 34) } });
+    expect(screen.getByRole('button', { name: /Типы/ })).toHaveAttribute('aria-pressed', 'true');
+    localStorage.clear();
+  });
+
+  it('a member without location points at "Unavailable"', () => {
+    renderWithFamily(<ClockPage />, { members: [anya] });
+    expect(screen.getByRole('button', { name: 'Аня — Недоступно' })).toBeInTheDocument();
   });
 
   it('has a text summary for screen readers', () => {

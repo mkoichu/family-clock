@@ -37,6 +37,7 @@ test('capture the main screens', async ({ page }, info) => {
     await postOwnTracks(m.id, TOKEN, m.lat, m.lng);
   }
   await db.doc('members/m5').set({ name: 'Ира', status: 'invited' });
+  await db.doc('members/m8').set({ name: 'Миша', status: 'active' }); // accepted, no data yet: Unavailable
   await postOwnTracks('m1', TOKEN, 32.0, 34.8); // Аня at home
 
   const shot = (name: string) =>
@@ -49,6 +50,12 @@ test('capture the main screens', async ({ page }, info) => {
   await page.getByRole('link', { name: /Часы/ }).click();
   await page.waitForTimeout(2000); // let the hands finish swinging
   await shot('clock');
+  await page.getByRole('button', { name: /Типы/ }).click();
+  await page.waitForTimeout(2000);
+  await shot('clock-types');
+  await page.getByRole('button', { name: /Места/ }).click();
+  await page.getByRole('link', { name: /Карта/ }).click();
+  await shot('map');
   await page.goto(`/join/m1#t=${TOKEN}`);
   await page.getByText(/делитесь/).waitFor();
   await shot('join');
