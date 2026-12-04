@@ -1,5 +1,5 @@
 import { memberColor } from '../members/colors';
-import type { LatLng } from '@family-clock/shared';
+import { DEFAULT_PLACE_RADIUS_M, type LatLng } from '@family-clock/shared';
 import { AdvancedMarker, Map, useMap } from '@vis.gl/react-google-maps';
 import { useEffect, useRef } from 'react';
 import { Avatar } from '../../ui/Avatar';
@@ -69,6 +69,7 @@ function Camera({ focus, fitTo, entries }: Pick<MapViewProps, 'focus' | 'fitTo' 
 export function GoogleMapView({
   entries,
   places,
+  placeRadiusM = DEFAULT_PLACE_RADIUS_M,
   focus,
   circle,
   fitTo,
@@ -99,7 +100,7 @@ export function GoogleMapView({
           </AdvancedMarker>
         ))}
         {places.map((p) => (
-          <MapCircle key={`pc-${p.id}`} center={p} radiusM={p.radiusM} faint />
+          <MapCircle key={`pc-${p.id}`} center={p} radiusM={placeRadiusM} faint />
         ))}
         {entries.map(
           ({ member, location, place, stale }) =>

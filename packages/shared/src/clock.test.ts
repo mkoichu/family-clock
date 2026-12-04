@@ -1,5 +1,13 @@
 import { describe, expect, it } from 'vitest';
-import { buildDial, isStale, resolveSlot, slotAngle, STALE_MS, type ClockSlot } from './clock';
+import {
+  buildDial,
+  DEFAULT_PLACE_RADIUS_M,
+  isStale,
+  resolveSlot,
+  slotAngle,
+  STALE_MS,
+  type ClockSlot,
+} from './clock';
 import type { Location, Member, Place } from './types';
 
 const NOW = 1_800_000_000_000;
@@ -61,6 +69,22 @@ describe('resolveSlot', () => {
       kind: 'place',
       placeId: 'near',
     });
+  });
+
+  it("one family radius for home, work and every place; the place's own old radius is ignored", () => {
+    const near = fresh(32.0027, 34.8); // ≈ 300 m from home
+    expect(resolveSlot(m, near, [], NOW)).toEqual({ kind: 'travel' }); // default 150 m
+    expect(resolveSlot(m, near, [], NOW, 400)).toEqual({ kind: 'home' });
+    const byAquarium = fresh(31.9027, 34.7); // ≈ 300 m from a place saved with radiusM 150
+    expect(resolveSlot(m, byAquarium, [aPlace], NOW, 400)).toEqual({ kind: 'place', placeId: 'a' });
+    expect(DEFAULT_PLACE_RADIUS_M).toBe(150);
+  });
+
+  it('overlaps: home beats work, and work beats a shared place', () => {
+    const neighbour: Member = { ...m, work: { address: 'Next door', lat: 32.0009, lng: 34.8 } }; // 100 m away
+    expect(resolveSlot(neighbour, fresh(32.0005, 34.8), [aroundHome], NOW)).toEqual({ kind: 'home' });
+    const office: Place = { ...aroundHome, id: 'office', lat: 32.1, lng: 34.9 };
+    expect(resolveSlot(m, fresh(32.1, 34.9), [office], NOW, 1000)).toEqual({ kind: 'work' });
   });
 
   it('travel when matches nothing', () => {

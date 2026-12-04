@@ -143,6 +143,8 @@ describe('places', () => {
     await assertSucceeds(updateDoc(doc(as(GRANDMA), 'places', 'p1'), { radiusM: 300 }));
     await assertSucceeds(deleteDoc(doc(as(GRANDMA), 'places', 'p1')));
     await assertSucceeds(setDoc(doc(as(GRANDMA), 'places', 'p4'), { ...place, icon: '👨🏻‍👩🏻‍👧🏻‍👦🏻' }));
+    const { radiusM: _r, ...noRadius } = place; // the family radius in settings/family applies
+    await assertSucceeds(setDoc(doc(as(GRANDMA), 'places', 'p5'), noRadius));
   });
 
   it('stranger cannot read or write places', async () => {
@@ -158,5 +160,27 @@ describe('places', () => {
     await assertFails(setDoc(doc(db, 'places', 'p3'), { ...place, extra: true }));
     const { icon: _icon, ...noIcon } = place;
     await assertFails(setDoc(doc(db, 'places', 'p3'), noIcon));
+  });
+});
+
+describe('settings/family', () => {
+  it('viewer reads and sets the family place radius', async () => {
+    await assertSucceeds(setDoc(doc(as(GRANDMA), 'settings', 'family'), { placeRadiusM: 300 }));
+    await assertSucceeds(getDoc(doc(as(GRANDMA), 'settings', 'family')));
+    await assertSucceeds(getDocs(collection(as(ADMIN), 'settings')));
+  });
+
+  it('stranger cannot read or write it', async () => {
+    await assertFails(getDoc(doc(as(STRANGER), 'settings', 'family')));
+    await assertFails(setDoc(doc(as(STRANGER), 'settings', 'family'), { placeRadiusM: 300 }));
+  });
+
+  it('rejects bad values, extra fields and other settings docs', async () => {
+    const db = as(GRANDMA);
+    for (const bad of [10, 5001, 150.5, '300'])
+      await assertFails(setDoc(doc(db, 'settings', 'family'), { placeRadiusM: bad }));
+    await assertFails(setDoc(doc(db, 'settings', 'family'), { placeRadiusM: 300, extra: 1 }));
+    await assertFails(setDoc(doc(db, 'settings', 'other'), { placeRadiusM: 300 }));
+    await assertFails(deleteDoc(doc(db, 'settings', 'family')));
   });
 });

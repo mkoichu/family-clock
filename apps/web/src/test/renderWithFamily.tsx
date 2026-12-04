@@ -14,7 +14,12 @@ export const fresh = (lat: number, lng: number, agoMin = 1): Location => ({
 
 export function renderWithFamily(
   ui: ReactElement,
-  data: { members?: Member[]; places?: Place[]; locations?: Record<string, Location> } = {},
+  data: {
+    members?: Member[];
+    places?: Place[];
+    locations?: Record<string, Location>;
+    placeRadiusM?: number;
+  } = {},
 ) {
   return render(
     <MemoryRouter>
@@ -23,6 +28,7 @@ export function renderWithFamily(
           members: data.members ?? [],
           places: data.places ?? [],
           locations: data.locations ?? {},
+          ...(data.placeRadiusM && { placeRadiusM: data.placeRadiusM }),
           loading: false,
         }}
       >

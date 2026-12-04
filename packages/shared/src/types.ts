@@ -52,7 +52,8 @@ export interface Place extends LatLng {
   icon: string;
   /** Optional data URL photo. */
   photo?: string;
-  radiusM: number;
+  /** Legacy per-place radius, now ignored: one family radius (Settings) applies to every place. */
+  radiusM?: number;
 }
 
 export interface Viewer {

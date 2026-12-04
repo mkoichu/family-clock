@@ -30,7 +30,6 @@ export function PlacesPage() {
             <strong className="member-name">
               {p.icon} {p.name}
             </strong>
-            <span className="muted">{t('places.radius', { m: p.radiusM })}</span>
           </span>
         </button>
       ))}

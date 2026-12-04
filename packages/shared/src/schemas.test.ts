@@ -5,6 +5,7 @@ import {
   inviteRespondSchema,
   memberEditSchema,
   ownTracksMessageSchema,
+  familySettingsSchema,
   placeInputSchema,
 } from './schemas';
 
@@ -96,6 +97,11 @@ describe('placeInputSchema', () => {
 
   it('accepts a valid place', () => expect(placeInputSchema.safeParse(ok).success).toBe(true));
 
+  it('needs no radius: the family radius in Settings applies to every place', () => {
+    const { radiusM: _, ...noRadius } = ok;
+    expect(placeInputSchema.safeParse(noRadius).success).toBe(true);
+  });
+
   it('rejects radius outside 30–5000', () => {
     expect(placeInputSchema.safeParse({ ...ok, radiusM: 10 }).success).toBe(false);
     expect(placeInputSchema.safeParse({ ...ok, radiusM: 5001 }).success).toBe(false);
@@ -137,5 +143,14 @@ describe('createInviteSchema', () => {
   it('rejects empty name and missing fields', () => {
     expect(createInviteSchema.safeParse({ name: ' ' }).success).toBe(false);
     expect(createInviteSchema.safeParse({}).success).toBe(false);
+  });
+});
+
+describe('familySettingsSchema', () => {
+  it('accepts a whole-metre place radius of 30–5000', () => {
+    expect(familySettingsSchema.safeParse({ placeRadiusM: 300 }).success).toBe(true);
+    for (const bad of [10, 5001, 150.5, '300']) {
+      expect(familySettingsSchema.safeParse({ placeRadiusM: bad }).success).toBe(false);
+    }
   });
 });

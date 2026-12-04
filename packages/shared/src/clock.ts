@@ -5,18 +5,28 @@ import type { Location, Member, Place } from './types';
 export type ClockSlot = { kind: 'home' | 'work' | 'travel' | 'lost' } | { kind: 'place'; placeId: string };
 
 export const STALE_MS = 30 * 60 * 1000;
-export const HOME_WORK_RADIUS_M = 150;
+/** How close counts as "at" home, work or a place, until the family changes it in Settings. */
+export const DEFAULT_PLACE_RADIUS_M = 150;
 
 export function isStale(loc: Location | null, nowMs: number): boolean {
   return !loc || nowMs - loc.tst * 1000 > STALE_MS;
 }
 
-/** Where a member's clock hand points. Priority: lost, home, work, nearest special place, travel. */
-export function resolveSlot(member: Member, loc: Location | null, places: Place[], nowMs: number): ClockSlot {
+/**
+ * Where a member's clock hand points. Priority: lost, home, work, nearest special place, travel;
+ * so a personal place wins where its circle overlaps a shared one. One radius serves them all.
+ */
+export function resolveSlot(
+  member: Member,
+  loc: Location | null,
+  places: Place[],
+  nowMs: number,
+  radiusM = DEFAULT_PLACE_RADIUS_M,
+): ClockSlot {
   if (!loc || isStale(loc, nowMs)) return { kind: 'lost' };
-  if (member.home && haversineMeters(loc, member.home) <= HOME_WORK_RADIUS_M) return { kind: 'home' };
-  if (member.work && haversineMeters(loc, member.work) <= HOME_WORK_RADIUS_M) return { kind: 'work' };
-  const place = matchPlace(loc, places);
+  if (member.home && haversineMeters(loc, member.home) <= radiusM) return { kind: 'home' };
+  if (member.work && haversineMeters(loc, member.work) <= radiusM) return { kind: 'work' };
+  const place = matchPlace(loc, places, radiusM);
   return place ? { kind: 'place', placeId: place.id } : { kind: 'travel' };
 }
 

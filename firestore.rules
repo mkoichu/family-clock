@@ -48,14 +48,24 @@ service cloud.firestore {
       allow create, update: if isViewer() && validPlace(request.resource.data);
     }
 
+    // Choices shared by every viewer: the one radius for home, work and every place.
+    match /settings/{id} {
+      allow read: if isViewer();
+      allow create, update: if isViewer() && id == 'family'
+        && request.resource.data.keys().hasOnly(['placeRadiusM'])
+        && request.resource.data.placeRadiusM is int
+        && request.resource.data.placeRadiusM >= 30 && request.resource.data.placeRadiusM <= 5000;
+    }
+
     function validPlace(d) {
-      return d.keys().hasAll(['name', 'icon', 'lat', 'lng', 'radiusM'])
+      return d.keys().hasAll(['name', 'icon', 'lat', 'lng'])
         && d.keys().hasOnly(['name', 'icon', 'photo', 'lat', 'lng', 'radiusM'])
         && isText(d.name, 1, 40)
         && isText(d.icon, 1, 32) // one emoji; size() counts more than the app's 16 code points
         && isLat(d.lat)
         && isLng(d.lng)
-        && d.radiusM is number && d.radiusM >= 30 && d.radiusM <= 5000
+        // legacy per-place radius; the family radius in settings/family applies to every place
+        && optional(d, 'radiusM', d.radiusM is number && d.radiusM >= 30 && d.radiusM <= 5000)
         && optional(d, 'photo', isImage(d.photo));
     }
   }

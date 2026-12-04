@@ -1,5 +1,6 @@
 import {
   emailSchema,
+  familySettingsSchema,
   memberEditSchema,
   placeInputSchema,
   type CreateInviteRequest,
@@ -45,6 +46,13 @@ export const placesRepo = {
     await setDoc(doc(db, 'places', id), defined(placeInputSchema.parse(input)));
   },
   remove: (id: string) => deleteDoc(doc(db, 'places', id)),
+};
+
+export const settingsRepo = {
+  /** One radius for home, work and every place, shared by the whole family. */
+  async setPlaceRadius(placeRadiusM: number) {
+    await setDoc(doc(db, 'settings', 'family'), familySettingsSchema.parse({ placeRadiusM }));
+  },
 };
 
 export const viewersRepo = {

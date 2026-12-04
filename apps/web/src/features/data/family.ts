@@ -1,4 +1,5 @@
 import {
+  DEFAULT_PLACE_RADIUS_M,
   isStale,
   resolveSlot,
   type ClockSlot,
@@ -12,6 +13,8 @@ export interface FamilyEntry {
   member: Member;
   location: Location | null;
   slot: ClockSlot;
+  /** Where they were at the time of their last fix (so a stale entry still says where); null without one. */
+  lastSlot: ClockSlot | null;
   place: Place | null;
   stale: boolean;
 }
@@ -23,6 +26,7 @@ export function buildFamily(
   places: Place[],
   nowMs: number,
   placeInfo: Record<string, PlaceInfo> = {},
+  radiusM = DEFAULT_PLACE_RADIUS_M,
 ): FamilyEntry[] {
   return members
     .filter((m) => m.status === 'active')
@@ -31,8 +35,9 @@ export function buildFamily(
       const info = placeInfo[m.id];
       const member = info ? { ...m, placeInfo: info } : m;
       const location = locations[member.id] ?? null;
-      const slot = resolveSlot(member, location, places, nowMs);
+      const slot = resolveSlot(member, location, places, nowMs, radiusM);
+      const lastSlot = location && resolveSlot(member, location, places, location.tst * 1000, radiusM);
       const place = slot.kind === 'place' ? (places.find((p) => p.id === slot.placeId) ?? null) : null;
-      return { member, location, slot, place, stale: isStale(location, nowMs) };
+      return { member, location, slot, lastSlot, place, stale: isStale(location, nowMs) };
     });
 }

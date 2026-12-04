@@ -53,9 +53,13 @@ export const placeInputSchema = z.object({
   photo: imageDataUrl.optional(),
   lat,
   lng,
-  radiusM: z.number().min(30).max(5000),
+  radiusM: z.number().min(30).max(5000).optional(), // legacy: places saved before the family radius
 });
 export type PlaceInput = z.infer<typeof placeInputSchema>;
+
+/** settings/family: choices shared by every viewer. */
+export const familySettingsSchema = z.object({ placeRadiusM: z.number().int().min(30).max(5000) });
+export type FamilySettings = z.infer<typeof familySettingsSchema>;
 
 export const inviteRespondSchema = z.object({
   memberId: z.string().min(1).max(64),

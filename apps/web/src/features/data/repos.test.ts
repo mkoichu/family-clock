@@ -27,7 +27,7 @@ vi.mock('firebase/functions', () => ({
 }));
 vi.mock('../../lib/firebase', () => ({ db: {}, functions: {} }));
 
-const { membersRepo, placesRepo, viewersRepo, invitesApi } = await import('./repos');
+const { membersRepo, placesRepo, settingsRepo, viewersRepo, invitesApi } = await import('./repos');
 
 beforeEach(() => {
   calls.length = 0;
@@ -62,14 +62,14 @@ describe('membersRepo.update', () => {
 });
 
 describe('placesRepo', () => {
-  const input = { name: ' Beach ', icon: '🏖️', lat: 32, lng: 34, radiusM: 150 };
+  const input = { name: ' Beach ', icon: '🏖️', lat: 32, lng: 34 };
 
   it('create validates and adds without undefined fields', async () => {
     await placesRepo.create(input);
     expect(calls).toEqual([
       {
         fn: 'addDoc',
-        args: [{ path: 'places' }, { name: 'Beach', icon: '🏖️', lat: 32, lng: 34, radiusM: 150 }],
+        args: [{ path: 'places' }, { name: 'Beach', icon: '🏖️', lat: 32, lng: 34 }],
       },
     ]);
   });
@@ -83,6 +83,18 @@ describe('placesRepo', () => {
     await placesRepo.update('p1', input);
     await placesRepo.remove('p1');
     expect(calls.map((c) => c.fn)).toEqual(['setDoc', 'deleteDoc']);
+  });
+});
+
+describe('settingsRepo', () => {
+  it('saves the family place radius to settings/family', async () => {
+    await settingsRepo.setPlaceRadius(300);
+    expect(calls).toEqual([{ fn: 'setDoc', args: [{ path: 'settings/family' }, { placeRadiusM: 300 }] }]);
+  });
+
+  it('rejects a radius outside 30–5000 without calling Firestore', async () => {
+    await expect(settingsRepo.setPlaceRadius(10)).rejects.toThrow();
+    expect(calls).toHaveLength(0);
   });
 });
 

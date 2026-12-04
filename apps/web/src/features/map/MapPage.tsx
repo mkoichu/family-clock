@@ -12,7 +12,7 @@ const toLatLng = ({ lat, lng }: LatLng): LatLng => ({ lat, lng });
 
 export function MapPage() {
   const { t } = useTranslation();
-  const { entries, places } = useFamily();
+  const { entries, places, placeRadiusM } = useFamily();
   const located = useMemo(() => entries.filter((e) => e.location), [entries]);
   const unavailable = entries.filter((e) => !e.location).map((e) => e.member.name);
   const [query, setQuery] = useState('');
@@ -102,6 +102,7 @@ export function MapPage() {
         className="map-full"
         entries={located}
         places={places}
+        placeRadiusM={placeRadiusM}
         focus={focus}
         circle={circle}
         fitTo={fitTo}

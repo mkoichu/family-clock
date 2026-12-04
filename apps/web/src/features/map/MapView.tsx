@@ -9,6 +9,8 @@ type Circle = { center: LatLng; radiusM: number };
 export interface MapViewProps {
   entries: FamilyEntry[];
   places: Place[];
+  /** The family radius drawn around every place (default 150 m). */
+  placeRadiusM?: number;
   /** Pan here when it changes (a new object re-pans to the same point). */
   focus: LatLng | null;
   /** Drawn and kept up to date as people move. */

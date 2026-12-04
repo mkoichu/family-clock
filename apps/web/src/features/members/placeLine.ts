@@ -1,4 +1,4 @@
-import { resolveSlot, type Place } from '@family-clock/shared';
+import type { Place } from '@family-clock/shared';
 import type { TFunction } from 'i18next';
 import type { FamilyEntry } from '../data/family';
 import { inTransit, transitLabel } from './transit';
@@ -15,11 +15,10 @@ export function placeLine(
     const { head, city } = transitLabel(member, location, t);
     return { text: `🚗 ${head}${city ? ` (${city})` : ''}` };
   }
-  // Where they were at the time of the fix, so a stale entry still says where they were last seen.
-  const slot = resolveSlot(member, location, places, location.tst * 1000);
-  if (slot.kind === 'home') return { text: `🏠 ${t('slots.home')}` };
-  if (slot.kind === 'work') return { text: `💼 ${t('slots.work')}` };
-  if (slot.kind === 'place') {
+  const slot = entry.lastSlot;
+  if (slot?.kind === 'home') return { text: `🏠 ${t('slots.home')}` };
+  if (slot?.kind === 'work') return { text: `💼 ${t('slots.work')}` };
+  if (slot?.kind === 'place') {
     const place = places.find((p) => p.id === slot.placeId);
     if (place) return { text: `${place.icon} ${place.name}` };
   }

@@ -24,6 +24,15 @@ describe('buildFamily', () => {
     expect(entry).toMatchObject({ slot: { kind: 'place', placeId: 'b' }, place: beach, stale: false });
   });
 
+  it("uses the family radius (not the place's old one) and remembers the slot at the time of the fix", () => {
+    const lastHour = { lat: 32.0527, lng: 34.75, tst: (NOW - 120 * 60_000) / 1000 }; // ≈ 300 m from the beach
+    const [narrow] = buildFamily([m('1', 'Аня')], { '1': lastHour }, [beach], NOW, {}, 150);
+    expect(narrow).toMatchObject({ slot: { kind: 'lost' }, lastSlot: { kind: 'travel' } });
+    const [wide] = buildFamily([m('1', 'Аня')], { '1': lastHour }, [beach], NOW, {}, 400);
+    expect(wide).toMatchObject({ slot: { kind: 'lost' }, lastSlot: { kind: 'place', placeId: 'b' } });
+    expect(buildFamily([m('1', 'Аня')], {}, [], NOW)[0]!.lastSlot).toBeNull();
+  });
+
   it('recomputes staleness from now', () => {
     const loc = fresh(33, 35);
     expect(buildFamily([m('1', 'A')], { '1': loc }, [], NOW)[0]!.stale).toBe(false);

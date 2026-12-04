@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { BigButton } from '../../ui/BigButton';
 import { ConfirmButton } from '../../ui/ConfirmButton';
 import { Dialog } from '../../ui/Dialog';
+import { usePlaceRadius } from '../data/FamilyData';
 import { placesRepo } from '../data/repos';
 import { AddressSuggestions } from '../map/AddressSuggestions';
 import { useGeocoder } from '../map/geocoder';
@@ -37,15 +38,13 @@ export const PLACE_ICONS = [
   '🐾',
   '🎵',
 ];
-export const DEFAULT_RADIUS_M = 150;
-
 export function PlaceEditor({ place, onClose }: { place?: Place; onClose(): void }) {
   const { t } = useTranslation();
   const geocode = useGeocoder();
   const [name, setName] = useState(place?.name ?? '');
   const [icon, setIcon] = useState(place?.icon ?? PLACE_ICONS[0]!);
   const [photo, setPhoto] = useState(place?.photo);
-  const [radiusM, setRadiusM] = useState(place?.radiusM ?? DEFAULT_RADIUS_M);
+  const radiusM = usePlaceRadius(); // one family radius (Settings), only previewed here
   const [point, setPoint] = useState<LatLng | null>(place ? { lat: place.lat, lng: place.lng } : null);
   const [address, setAddress] = useState('');
   const [found, setFound] = useState<string | null>(null);
@@ -64,7 +63,7 @@ export function PlaceEditor({ place, onClose }: { place?: Place; onClose(): void
   async function save(e: FormEvent) {
     e.preventDefault();
     if (!point) return setError('places.needLocation');
-    const parsed = placeInputSchema.safeParse({ name, icon, ...(photo && { photo }), ...point, radiusM });
+    const parsed = placeInputSchema.safeParse({ name, icon, ...(photo && { photo }), ...point });
     if (!parsed.success)
       return setError(parsed.error.issues[0]?.path[0] === 'name' ? 'places.invalidName' : 'common.error');
     try {
@@ -141,18 +140,6 @@ export function PlaceEditor({ place, onClose }: { place?: Place; onClose(): void
             setError(null);
           }}
         />
-        <div className="field">
-          <label htmlFor="place-radius">{t('places.radius', { m: radiusM })}</label>
-          <input
-            id="place-radius"
-            type="range"
-            min={30}
-            max={5000}
-            step={10}
-            value={radiusM}
-            onChange={(e) => setRadiusM(Number(e.target.value))}
-          />
-        </div>
         <div className="field avatar-field">
           {photo && <img className="place-photo" src={photo} alt="" />}
           <label className="big-button secondary">

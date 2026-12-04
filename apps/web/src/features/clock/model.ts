@@ -1,4 +1,4 @@
-import { resolveSlot, type Place } from '@family-clock/shared';
+import type { Place } from '@family-clock/shared';
 import type { TFunction } from 'i18next';
 import { relativeTime } from '../../i18n';
 import type { FamilyEntry } from '../data/family';
@@ -75,9 +75,9 @@ function assign(entries: FamilyEntry[], places: Place[], t: TFunction, mode: Clo
     }
     if (mode === 'world') return add(city(e, t));
     // Where they were at the fix time, so a stale member still points at where they were last seen.
-    const s = resolveSlot(e.member, e.location, places, e.location.tst * 1000);
-    if (s.kind === 'home' || s.kind === 'work') return s.kind;
-    if (s.kind === 'place' && places.some((p) => p.id === s.placeId)) return `place:${s.placeId}`;
+    const s = e.lastSlot;
+    if (s?.kind === 'home' || s?.kind === 'work') return s.kind;
+    if (s?.kind === 'place' && places.some((p) => p.id === s.placeId)) return `place:${s.placeId}`;
     const code = e.member.placeInfo?.countryCode;
     return code && code !== HOME_COUNTRY
       ? add(slot('abroad', '✈️', t('slots.abroad')))

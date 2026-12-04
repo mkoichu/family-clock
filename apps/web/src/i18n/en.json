@@ -37,7 +37,9 @@
     "viewers": "Who can view",
     "signedInAs": "Signed in as {{email}}",
     "update": "A new version is available",
-    "updateNow": "Update"
+    "updateNow": "Update",
+    "placeRadius": "Place radius: {{m}} m",
+    "placeRadiusHint": "How close someone must be to count as “there”: home, work and all places. Home and work win over other places nearby. For the whole family."
   },
   "status": {
     "noLocationYet": "No location yet",
@@ -95,7 +97,6 @@
     "icon": "Icon",
     "photo": "Place photo",
     "location": "Where is it?",
-    "radius": "Radius: {{m}} m",
     "needLocation": "Pick the place on the map or find its address",
     "invalidName": "Enter a name (up to 40 letters)",
     "removeConfirm": "Delete the place “{{name}}”?",
