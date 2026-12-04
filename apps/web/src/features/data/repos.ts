@@ -6,6 +6,7 @@ import {
   type CreateInviteRequest,
   type InviteRespondRequest,
   type MemberStatus,
+  type UsageResult,
 } from '@family-clock/shared';
 import {
   addDoc,
@@ -52,6 +53,13 @@ export const settingsRepo = {
   /** One radius for home, work and every place, shared by the whole family. */
   async setPlaceRadius(placeRadiusM: number) {
     await setDoc(doc(db, 'settings', 'family'), familySettingsSchema.parse({ placeRadiusM }));
+  },
+};
+
+export const usageApi = {
+  /** Admin only: the last 30 days of usage of every paid service. */
+  async get() {
+    return (await httpsCallable<object, UsageResult>(functions, 'usage')({})).data;
   },
 };
 

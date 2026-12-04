@@ -31,7 +31,7 @@ body {
     0 6px 14px rgb(27 42 74 / 0.35);
 }
 .tab-bar {
-  box-shadow: 0 -2px 0 #8a6d12;
+  box-shadow: 0 2px 0 #8a6d12;
 }
 .home-link {
   color: #f6e3a1;

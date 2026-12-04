@@ -3,7 +3,7 @@ import { Link, Outlet, useLocation } from 'react-router';
 import { MapsProvider } from '../features/map/MapsProvider';
 import { usePref } from '../lib/prefs';
 import { useWakeLock } from '../lib/useWakeLock';
-import { TabBar } from '../ui/TabBar';
+import { TabBar, useSwipeTabs } from '../ui/TabBar';
 
 export const KEEP_AWAKE = 'keepAwake';
 
@@ -14,6 +14,7 @@ export function Shell() {
   const { t } = useTranslation();
   useWakeLock(usePref(KEEP_AWAKE));
   const parent = PARENT[useLocation().pathname];
+  const swipe = useSwipeTabs();
   return (
     <div className="shell">
       <header className="shell-header">
@@ -38,12 +39,12 @@ export function Shell() {
           </Link>
         </nav>
       </header>
-      <main className="shell-main">
+      <TabBar />
+      <main className="shell-main" {...swipe}>
         <MapsProvider>
           <Outlet />
         </MapsProvider>
       </main>
-      <TabBar />
     </div>
   );
 }

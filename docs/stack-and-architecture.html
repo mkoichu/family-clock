@@ -1,0 +1,340 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Family Clock — Stack &amp; Architecture</title>
+<style>
+:root{
+  --bg:#0c0b10; --bg2:#14121b; --card:#1a1724; --line:#2c2740; --txt:#ece7dc; --mut:#9a93ad;
+  --gold:#e3b95f; --gold2:#f6dc9b;
+  --web:#6ec1ff; --fn:#b58cff; --data:#ffb454; --ext:#5ee0a0; --dev:#ff7a9c; --test:#7de3e3;
+}
+*{box-sizing:border-box;margin:0}
+html{scroll-behavior:smooth}
+body{background:radial-gradient(1200px 600px at 80% -10%,#2a1f45 0,transparent 60%),radial-gradient(900px 500px at -10% 20%,#1d2a3f 0,transparent 55%),var(--bg);
+  color:var(--txt);font:16px/1.55 'Inter',-apple-system,'Segoe UI',system-ui,sans-serif;min-height:100vh}
+h1,h2,h3{font-family:'Cormorant Garamond',Georgia,'Times New Roman',serif;font-weight:600;letter-spacing:.2px}
+a{color:var(--gold)}
+nav{position:sticky;top:0;z-index:20;display:flex;gap:6px;justify-content:center;padding:12px;background:#0c0b10cc;backdrop-filter:blur(12px);border-bottom:1px solid var(--line)}
+nav a{color:var(--mut);text-decoration:none;padding:7px 16px;border-radius:99px;font-size:14px;transition:.2s}
+nav a:hover,nav a.on{color:#1a1200;background:var(--gold)}
+section{max-width:1240px;margin:0 auto;padding:70px 24px 20px}
+.hero{display:grid;grid-template-columns:1.2fr .8fr;gap:30px;align-items:center;min-height:78vh}
+.hero h1{font-size:clamp(44px,7vw,84px);line-height:1;background:linear-gradient(120deg,var(--gold2),var(--gold) 50%,#c98a2b);-webkit-background-clip:text;background-clip:text;color:transparent}
+.hero p{color:var(--mut);font-size:19px;max-width:560px;margin:18px 0 26px}
+.pills{display:flex;flex-wrap:wrap;gap:8px}
+.pill{border:1px solid var(--line);background:var(--card);padding:5px 13px;border-radius:99px;font-size:13px;color:var(--mut)}
+.pill b{color:var(--txt);font-weight:600}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-top:30px}
+.stat{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px}
+.stat b{display:block;font:600 34px 'Cormorant Garamond',Georgia,serif;color:var(--gold2)}
+.stat span{font-size:12px;color:var(--mut);text-transform:uppercase;letter-spacing:1px}
+#clock{width:100%;max-width:430px;justify-self:center;filter:drop-shadow(0 20px 60px #e3b95f30)}
+h2{font-size:42px;margin-bottom:6px}
+.sub{color:var(--mut);margin-bottom:26px}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:18px;align-items:center}
+.chip{cursor:pointer;border:1px solid var(--line);background:transparent;color:var(--mut);padding:6px 14px;border-radius:99px;font:inherit;font-size:13px;transition:.2s}
+.chip:hover{color:var(--txt)}
+.chip.on{background:var(--c,var(--gold));color:#101010;border-color:transparent;font-weight:600}
+.chip i{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--c);margin-right:7px}
+.chip.on i{background:#101010}
+#q{margin-left:auto;background:var(--card);border:1px solid var(--line);color:var(--txt);padding:7px 14px;border-radius:99px;font:inherit;font-size:13px;min-width:200px;outline:none}
+#q:focus{border-color:var(--gold)}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:14px}
+.card{position:relative;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px 16px 14px;overflow:hidden;transition:.25s;cursor:default}
+.card::before{content:"";position:absolute;inset:0 0 auto 0;height:3px;background:var(--c)}
+.card:hover{transform:translateY(-4px);border-color:var(--c);box-shadow:0 14px 40px -14px var(--c)}
+.card .tag{font-size:11px;text-transform:uppercase;letter-spacing:1.2px;color:var(--c)}
+.card h3{font-size:24px;margin:2px 0 4px}
+.card p{font-size:13.5px;color:var(--mut)}
+.card .ver{position:absolute;top:14px;right:14px;font:12px ui-monospace,Menlo,monospace;color:var(--mut);border:1px solid var(--line);border-radius:6px;padding:1px 7px}
+.card.hide{display:none}
+/* map */
+.mapwrap{background:linear-gradient(180deg,#13111c,#0f0d16);border:1px solid var(--line);border-radius:22px;padding:14px;position:relative;overflow:hidden}
+.mapwrap::before{content:"";position:absolute;inset:0;background-image:radial-gradient(#ffffff0d 1px,transparent 1px);background-size:22px 22px;pointer-events:none}
+svg#map{width:100%;height:auto;display:block;position:relative}
+.lane{fill:#ffffff05;stroke:#ffffff0d;stroke-dasharray:4 6;rx:18}
+.lanelbl{fill:#6d6784;font:600 12px Inter,system-ui,sans-serif;letter-spacing:2px;text-transform:uppercase}
+.node{cursor:pointer;transition:opacity .25s}
+.node rect{fill:#1b1828;stroke:var(--c);stroke-width:1.5;transition:.25s}
+.node:hover rect,.node.sel rect{fill:#241f36;stroke-width:2.5;filter:drop-shadow(0 0 12px var(--c))}
+.node .t{fill:var(--txt);font:600 15px Inter,system-ui,sans-serif}
+.node .s{fill:var(--mut);font:11.5px Inter,system-ui,sans-serif}
+.node .ic{font-size:20px}
+.node.dim{opacity:.22}
+.edge{fill:none;stroke:#6d6784;stroke-width:1.4;opacity:.35;transition:.3s}
+.edge.act{stroke:var(--gold);stroke-width:2.2;opacity:1}
+.edge.fade{opacity:.07}
+.flow{fill:none;stroke:var(--gold2);stroke-width:3;stroke-linecap:round;stroke-dasharray:2 16;animation:dash 1s linear infinite;opacity:0}
+.flow.act{opacity:1}
+@keyframes dash{to{stroke-dashoffset:-18}}
+.badge circle{fill:var(--gold);}
+.badge text{fill:#1a1200;font:700 11px Inter,sans-serif;text-anchor:middle}
+.ctl{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:14px;position:relative}
+.panel{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:14px}
+.box{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px 18px;min-height:130px}
+.box h3{font-size:24px;color:var(--gold2);margin-bottom:6px}
+.box ol{padding-left:22px;font-size:14px;color:var(--mut)}
+.box li{margin:5px 0;cursor:pointer}
+.box li:hover,.box li.on{color:var(--txt)}
+.box li b{color:var(--gold)}
+.box p{font-size:14px;color:var(--mut)}
+code{font:12.5px ui-monospace,Menlo,monospace;background:#0003;border:1px solid var(--line);padding:1px 6px;border-radius:5px;color:var(--gold2)}
+.legend{display:flex;flex-wrap:wrap;gap:14px;margin-top:12px;font-size:12.5px;color:var(--mut)}
+.legend i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:6px;vertical-align:-1px}
+footer{text-align:center;color:var(--mut);font-size:13px;padding:60px 20px 40px}
+.reveal{opacity:0;transform:translateY(18px);transition:.7s}
+.reveal.in{opacity:1;transform:none}
+@media(max-width:860px){.hero{grid-template-columns:1fr}.stats{grid-template-columns:repeat(2,1fr)}.panel{grid-template-columns:1fr}#q{margin-left:0;width:100%}svg#map{min-width:900px}.mapwrap{overflow-x:auto}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<nav id="nav">
+  <a href="#top" class="on">Overview</a><a href="#stack">Stack</a><a href="#architecture">Architecture map</a><a href="#quality">Quality &amp; tooling</a>
+</nav>
+
+<section class="hero" id="top">
+  <div>
+    <h1>Family<br>Clock</h1>
+    <p>A Hogwarts-style family clock: hands show where everyone is. Phones report via OwnTracks, Firebase moves the data, a React PWA draws it.</p>
+    <div class="pills"><span class="pill"><b>TypeScript</b> end to end</span><span class="pill"><b>React 19</b> PWA</span><span class="pill"><b>Firebase</b> serverless</span><span class="pill"><b>EN / RU</b></span></div>
+    <div class="stats">
+      <div class="stat"><b data-n="3">0</b><span>Workspaces</span></div>
+      <div class="stat"><b data-n="6">0</b><span>Cloud Functions</span></div>
+      <div class="stat"><b data-n="3">0</b><span>Firebase data stores</span></div>
+      <div class="stat"><b data-n="1">0</b><span>Language</span></div>
+    </div>
+  </div>
+  <svg id="clock" viewBox="-110 -110 220 220" aria-hidden="true">
+    <defs><radialGradient id="cg"><stop offset="0" stop-color="#241d36"/><stop offset="1" stop-color="#120f1c"/></radialGradient>
+    <linearGradient id="gg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f6dc9b"/><stop offset="1" stop-color="#b9792a"/></linearGradient></defs>
+    <circle r="104" fill="url(#cg)" stroke="url(#gg)" stroke-width="4"/>
+    <circle r="96" fill="none" stroke="#e3b95f55" stroke-width=".8" stroke-dasharray="1 4"/>
+    <g id="ticks"></g>
+    <g id="hands">
+      <g id="hh"><line y2="-46" stroke="#6ec1ff" stroke-width="5" stroke-linecap="round"/></g>
+      <g id="mh"><line y2="-70" stroke="#ff7a9c" stroke-width="3.5" stroke-linecap="round"/></g>
+      <g id="sh"><line y2="-78" y1="12" stroke="#5ee0a0" stroke-width="1.8" stroke-linecap="round"/></g>
+    </g>
+    <circle r="5" fill="url(#gg)"/>
+  </svg>
+</section>
+
+<section id="stack" class="reveal">
+  <h2>The stack</h2>
+  <p class="sub">Everything the app is built from. Filter by layer or search.</p>
+  <div class="chips" id="chips"></div>
+  <div class="grid" id="grid"></div>
+</section>
+
+<section id="architecture" class="reveal">
+  <h2>Architecture map</h2>
+  <p class="sub">Pick a flow to watch data move. Click any node to see what it does and what it talks to.</p>
+  <div class="ctl" id="flowctl"></div>
+  <div class="mapwrap"><svg id="map" viewBox="0 0 1180 640" role="img" aria-label="Architecture diagram"></svg></div>
+  <div class="legend" id="legend"></div>
+  <div class="panel">
+    <div class="box" id="steps"></div>
+    <div class="box" id="info"></div>
+  </div>
+</section>
+
+<section id="quality" class="reveal">
+  <h2>Quality &amp; tooling</h2>
+  <p class="sub">How the code is built, checked and shipped.</p>
+  <div class="grid" id="qgrid"></div>
+</section>
+
+<footer>Generated from <code>package.json</code> and <code>firebase.json</code> · Firebase project <code>family-clock-71a68</code></footer>
+
+<script>
+const L={web:['Frontend','--web'],fn:['Backend','--fn'],data:['Data & services','--data'],ext:['External','--ext'],dev:['Language & repo','--dev'],test:['Testing & tooling','--test']};
+const STACK=[
+['dev','TypeScript','6','Used in web, functions, shared and tests. ESM everywhere.'],
+['dev','Node.js','≥ 22','Runtime for Cloud Functions, scripts and tooling.'],
+['dev','npm workspaces','','apps/web, functions, packages/shared in one repo.'],
+['dev','Zod','4','Shared schemas validate OwnTracks payloads and addresses.'],
+['dev','@family-clock/shared','','Types, clock logic, place matching, haversine, constants.'],
+['web','React','19','UI with react-dom. Clock face, map, members, settings.'],
+['web','Vite','8','Dev server and bundler. @vitejs/plugin-react.'],
+['web','PWA','','vite-plugin-pwa + workbox-window. Installable, update banner.'],
+['web','React Router','8','Routes: clock, map, places, settings, join, admin.'],
+['web','i18next','27','react-i18next 18. English and Russian.'],
+['web','react-easy-crop','6','Avatar cropping in the member editor.'],
+['web','emoji-picker-element','1.30','Emoji picker for place icons, with offline data.'],
+['web','Cormorant Garamond','5','Antique serif font via @fontsource.'],
+['web','CSS tokens','','Plain CSS with design tokens, no CSS framework.'],
+['fn','Cloud Functions','v7','firebase-functions, region europe-west1, Node 22.'],
+['fn','firebase-admin','14','Server access to Firestore, RTDB and Auth.'],
+['fn','esbuild','0.28','Bundles functions into one ESM file.'],
+['fn','owntracks','HTTP','Ingests phone locations at /api/owntracks. Basic auth + token hash.'],
+['fn','createInvite / respondInvite','callable','Member invites and accept flow.'],
+['fn','Firestore & RTDB triggers','','syncViewerMirror, cleanupDeletedMember, onLocationWritten.'],
+['data','Firebase Auth','','Login. Admin and viewer access by verified email.'],
+['data','Cloud Firestore','','Members, places, settings, viewers, secrets. firestore.rules.'],
+['data','Realtime Database','europe-west1','Live locations, place info, viewer mirror. database.rules.json.'],
+['data','Firebase Hosting','','Serves the SPA, rewrites /api/owntracks to the function.'],
+['data','Firebase SDK','13','Web client for Auth, Firestore and RTDB.'],
+['data','Firebase Secrets','','Set with firebase secrets:set. Never in the repo.'],
+['ext','OwnTracks','iOS / Android','Phone app that posts location over HTTP.'],
+['ext','Google Maps JS','','Map view via @vis.gl/react-google-maps.'],
+['ext','Geocoding API','','Reverse geocode in the enrich function.'],
+['ext','Places API (New)','','Nearby place name and photo.'],
+['ext','Share links','','WhatsApp and Gmail invite links.'],
+];
+const QUAL=[
+['test','Vitest','5','Projects: shared, scripts, functions, web, emulators.'],
+['test','Testing Library','','react, jest-dom, user-event on jsdom.'],
+['test','Rules unit testing','6','@firebase/rules-unit-testing against emulators.'],
+['test','Playwright','1.65','End-to-end tests against the emulator stack.'],
+['test','Regression report','','scripts/regression merges Vitest and Playwright results.'],
+['test','ESLint + Prettier','10 / 3','typescript-eslint, react-hooks plugin.'],
+['test','firebase-tools','15','Emulators: auth, firestore, database, functions, hosting.'],
+['test','GitHub Actions','','CI in .github/workflows/ci.yml.'],
+];
+const col=k=>`var(${L[k][1]})`;
+const card=([k,t,v,d])=>`<div class="card" style="--c:${col(k)}" data-k="${k}" data-s="${(t+' '+d).toLowerCase()}"><span class="tag">${L[k][0]}</span>${v?`<span class="ver">${v}</span>`:''}<h3>${t}</h3><p>${d}</p></div>`;
+document.getElementById('grid').innerHTML=STACK.map(card).join('');
+document.getElementById('qgrid').innerHTML=QUAL.map(card).join('');
+let fk='all',fq='';
+const chips=document.getElementById('chips');
+chips.innerHTML=`<button class="chip on" data-k="all" style="--c:var(--gold)">All</button>`+['dev','web','fn','data','ext'].map(k=>`<button class="chip" data-k="${k}" style="--c:${col(k)}"><i></i>${L[k][0]}</button>`).join('')+`<input id="q" placeholder="Search…" aria-label="Search stack">`;
+function filt(){document.querySelectorAll('#grid .card').forEach(c=>c.classList.toggle('hide',!((fk==='all'||c.dataset.k===fk)&&c.dataset.s.includes(fq))))}
+chips.onclick=e=>{const b=e.target.closest('.chip');if(!b)return;fk=b.dataset.k;chips.querySelectorAll('.chip').forEach(x=>x.classList.toggle('on',x===b));filt()};
+document.getElementById('q').oninput=e=>{fq=e.target.value.toLowerCase();filt()};
+
+/* ---------- architecture map ---------- */
+const W=180,H=62;
+const NODES={
+ otapp:{x:20,y:70,k:'ext',ic:'📱',t:'OwnTracks app',s:'Phone · iOS / Android',d:'Posts each family member’s location over HTTP with Basic auth (member id + secret token).'},
+ web:{x:20,y:440,k:'web',ic:'🕰️',t:'React PWA',s:'Vite · React 19 · i18n',d:'The clock, map, places, settings, join page and admin. Subscribes live to RTDB and Firestore, calls invite functions.'},
+ hosting:{x:250,y:255,k:'data',ic:'🌐',t:'Firebase Hosting',s:'SPA + rewrites',d:'Serves the built PWA from apps/web/dist and rewrites /api/owntracks to the owntracks function.'},
+ f_ot:{x:490,y:40,k:'fn',ic:'⚡',t:'owntracks',s:'HTTP · max 2 instances',d:'Validates the payload with Zod, checks the token hash and member status, ignores stale timestamps, writes locations/{id}.'},
+ f_en:{x:490,y:150,k:'fn',ic:'⚡',t:'onLocationWritten',s:'RTDB trigger',d:'On a new location: reverse geocode and find nearby place + photo, then store placeInfo and update the member doc.'},
+ f_inv:{x:490,y:260,k:'fn',ic:'⚡',t:'createInvite / respondInvite',s:'Callable',d:'Admin creates a member plus a secret token (only its hash is stored). Invitee responds and the first location is checked.'},
+ f_sync:{x:490,y:370,k:'fn',ic:'⚡',t:'syncViewerMirror',s:'Firestore trigger',d:'Copies viewers/{email} into RTDB viewerMirror so RTDB rules can authorise viewers.'},
+ f_clean:{x:490,y:480,k:'fn',ic:'⚡',t:'cleanupDeletedMember',s:'Firestore trigger',d:'When a member is deleted, removes its secret and leftover data. Skips if the member was re-created.'},
+ rtdb:{x:750,y:80,k:'data',ic:'🔥',t:'Realtime Database',s:'locations · placeInfo · viewerMirror',d:'Fast live data. Clients read only, writes come from functions. Rules allow the admin or mirrored viewers.'},
+ fs:{x:750,y:320,k:'data',ic:'🗄️',t:'Cloud Firestore',s:'members · places · settings · viewers',d:'Durable data and memberSecrets (token hashes). Rules gate admin and viewer access.'},
+ auth:{x:750,y:550,k:'data',ic:'🔐',t:'Firebase Auth',s:'verified email',d:'Sign-in. Security rules key off the verified email: admin, or a listed viewer.'},
+ goog:{x:980,y:200,k:'ext',ic:'🗺️',t:'Google Maps Platform',s:'Maps JS · Geocoding · Places',d:'Maps JS draws the map in the browser. Geocoding and Places (New) are called server-side by the enrich function.'},
+};
+const LANES=[[0,'Clients',215],[230,'Edge',200],[470,'Cloud Functions · europe-west1',220],[730,'Firebase data',220],[960,'Google',220]];
+/* id, from, to, label, flows */
+const E=[
+ ['e1','otapp','hosting','POST /api/owntracks',['ingest']],
+ ['e2','hosting','f_ot','rewrite to function',['ingest']],
+ ['e3','f_ot','fs','read member status + tokenHash',['ingest']],
+ ['e4','f_ot','rtdb','set locations/{id}',['ingest']],
+ ['e5','rtdb','f_en','onValueWritten',['enrich']],
+ ['e6','f_en','goog','geocode + nearby place + photo',['enrich']],
+ ['e7','f_en','rtdb','set placeInfo/{id}',['enrich']],
+ ['e8','f_en','fs','update members/{id}',['enrich']],
+ ['e9','web','hosting','load app shell (PWA)',['view']],
+ ['e10','web','auth','sign in',['view','access']],
+ ['e11','web','rtdb','live subscribe: locations, placeInfo',['view']],
+ ['e12','web','fs','members, places, settings',['view']],
+ ['e13','web','goog','Maps JS tiles',['view']],
+ ['e14','web','f_inv','callable: create / respond',['invite']],
+ ['e15','f_inv','fs','members + memberSecrets (hash)',['invite']],
+ ['e16','f_inv','rtdb','check first location tst',['invite']],
+ ['e17','fs','f_sync','viewers/{email} written',['access']],
+ ['e18','f_sync','rtdb','set viewerMirror/{email}',['access']],
+ ['e19','fs','f_clean','members/{id} deleted',['cleanup']],
+ ['e20','f_clean','rtdb','remove live data',['cleanup']],
+];
+const FLOWS={
+ all:{n:'Everything',d:'All connections. Click a node to isolate it.',s:[]},
+ ingest:{n:'📍 Location ingest',d:'A phone reports a position.',s:['e1','e2','e3','e4']},
+ enrich:{n:'✨ Place enrichment',d:'New location becomes a named place with a photo.',s:['e5','e6','e7','e8']},
+ view:{n:'👀 Live view',d:'A family member opens the clock.',s:['e9','e10','e11','e12','e13']},
+ invite:{n:'💌 Invite & join',d:'Admin adds someone, they connect their phone.',s:['e14','e15','e16']},
+ access:{n:'🔑 Viewer access',d:'Firestore permissions are mirrored for RTDB rules.',s:['e10','e17','e18']},
+ cleanup:{n:'🧹 Member cleanup',d:'Deleting a member removes secrets and live data.',s:['e19','e20']},
+};
+const NS='http://www.w3.org/2000/svg',svg=document.getElementById('map');
+const mk=(n,a={},p=svg)=>{const e=document.createElementNS(NS,n);for(const k in a)e.setAttribute(k,a[k]);p.appendChild(e);return e};
+const defs=mk('defs');
+LANES.forEach(([x,t,w])=>{mk('rect',{class:'lane',x:x+2,y:6,width:w,height:628});const l=mk('text',{class:'lanelbl',x:x+16,y:30});l.textContent=t});
+const eg=mk('g'),bg=mk('g'),ng=mk('g');
+const side=(a,b)=>{const A=NODES[a],B=NODES[b];
+  if(Math.abs(A.x-B.x)<5)return[A.x+W/2,A.y+(B.y>A.y?H:0),B.x+W/2,B.y+(B.y>A.y?0:H),'v'];
+  return A.x<B.x?[A.x+W,A.y+H/2,B.x,B.y+H/2,'h']:[A.x,A.y+H/2,B.x+W,B.y+H/2,'h']};
+const EL={};
+E.forEach(([id,a,b,lbl,fl],i)=>{
+  let[x1,y1,x2,y2]=side(a,b);
+  // spread parallel edges leaving/entering same node
+  const off=((i*7)%5-2)*5;y1+=off;y2+=off;
+  const dx=Math.max(40,Math.abs(x2-x1)*.45)*(x2>=x1?1:-1);
+  const d=`M${x1},${y1} C${x1+dx},${y1} ${x2-dx},${y2} ${x2},${y2}`;
+  const g=mk('g',{},eg);
+  const p=mk('path',{class:'edge',d,'marker-end':'url(#ar)'},g);
+  const f=mk('path',{class:'flow',d},g);
+  const t=mk('title',{},p);t.textContent=lbl;
+  EL[id]={p,f,a,b,lbl,fl,d,mx:(x1+x2)/2,my:(y1+y2)/2+(y2-y1)*0};
+});
+const mkr=mk('marker',{id:'ar',viewBox:'0 0 10 10',refX:9,refY:5,markerWidth:7,markerHeight:7,orient:'auto-start-reverse'},defs);
+mk('path',{d:'M0,0 L10,5 L0,10 z',fill:'#e3b95f'},mkr);
+const NE={};
+Object.entries(NODES).forEach(([id,n])=>{
+  const g=mk('g',{class:'node',transform:`translate(${n.x},${n.y})`,style:`--c:var(${L[n.k][1]})`,tabindex:0},ng);
+  mk('rect',{width:W,height:H,rx:14},g);
+  const ic=mk('text',{class:'ic',x:12,y:39},g);ic.textContent=n.ic;
+  const t=mk('text',{class:'t',x:42,y:27},g);t.textContent=n.t.length>20?n.t.slice(0,19)+'…':n.t;
+  const s=mk('text',{class:'s',x:42,y:46},g);s.textContent=n.s.length>26?n.s.slice(0,25)+'…':n.s;
+  const tt=mk('title',{},g);tt.textContent=n.t+' — '+n.s;
+  g.onclick=()=>selNode(id);g.onkeydown=e=>{if(e.key==='Enter')selNode(id)};
+  NE[id]=g;
+});
+let curFlow='all',curNode=null;
+function render(){
+  Object.values(EL).forEach(e=>{e.p.classList.remove('act','fade');e.f.classList.remove('act')});
+  document.querySelectorAll('g[data-b]').forEach(b=>b.remove());
+  const nodesOn=new Set();
+  let active=null;
+  if(curNode)active=Object.entries(EL).filter(([,e])=>e.a===curNode||e.b===curNode).map(([id])=>id);
+  else if(curFlow!=='all')active=FLOWS[curFlow].s;
+  Object.entries(EL).forEach(([id,e])=>{
+    if(active){const on=active.includes(id);e.p.classList.toggle('act',on);e.p.classList.toggle('fade',!on);e.f.classList.toggle('act',on);if(on){nodesOn.add(e.a);nodesOn.add(e.b)}}
+  });
+  Object.entries(NE).forEach(([id,g])=>{g.classList.toggle('dim',!!active&&!nodesOn.has(id));g.classList.toggle('sel',id===curNode)});
+  if(!curNode&&curFlow!=='all'){FLOWS[curFlow].s.forEach((id,i)=>{const e=EL[id];const m=e.p.getPointAtLength(e.p.getTotalLength()/2);
+    const b=mk('g',{class:'badge',transform:`translate(${m.x},${m.y})`},ng);mk('circle',{r:10},b);const t=mk('text',{y:4},b);t.textContent=i+1;b.dataset.b=1})}
+  panels();
+}
+function panels(){
+  const st=document.getElementById('steps'),inf=document.getElementById('info');
+  const fl=FLOWS[curFlow];
+  if(curFlow==='all')st.innerHTML=`<h3>${fl.n}</h3><p>${fl.d}</p><p style="margin-top:8px">Choose a flow above to see it step by step with animated data.</p>`;
+  else st.innerHTML=`<h3>${fl.n}</h3><p>${fl.d}</p><ol>${fl.s.map(id=>{const e=EL[id];return`<li data-e="${id}"><b>${NODES[e.a].t}</b> → <b>${NODES[e.b].t}</b><br><code>${e.lbl}</code></li>`}).join('')}</ol>`;
+  if(curNode){const n=NODES[curNode];const rel=Object.values(EL).filter(e=>e.a===curNode||e.b===curNode);
+    inf.innerHTML=`<h3>${n.ic} ${n.t}</h3><p>${n.d}</p><p style="margin-top:10px"><b style="color:var(--txt)">Connections</b></p><ol style="list-style:none;padding:0">${rel.map(e=>`<li>${e.a===curNode?'→ '+NODES[e.b].t:'← '+NODES[e.a].t} · <code>${e.lbl}</code></li>`).join('')}</ol>`;
+  }else inf.innerHTML=`<h3>Node details</h3><p>Click a node on the map to see its role and every connection it has.</p>`;
+}
+function selNode(id){curNode=curNode===id?null:id;if(curNode)setCtl(null);else setCtl(curFlow);render()}
+const ctl=document.getElementById('flowctl');
+ctl.innerHTML=Object.entries(FLOWS).map(([k,f])=>`<button class="chip${k==='all'?' on':''}" data-f="${k}">${f.n}</button>`).join('');
+function setCtl(k){ctl.querySelectorAll('.chip').forEach(c=>c.classList.toggle('on',c.dataset.f===k))}
+ctl.onclick=e=>{const b=e.target.closest('.chip');if(!b)return;curFlow=b.dataset.f;curNode=null;setCtl(curFlow);render()};
+document.getElementById('steps').onmouseover=e=>{const li=e.target.closest('li[data-e]');if(!li)return;Object.values(EL).forEach(x=>x.p.style.strokeWidth='');EL[li.dataset.e].p.style.strokeWidth=4};
+document.getElementById('steps').onmouseleave=()=>Object.values(EL).forEach(x=>x.p.style.strokeWidth='');
+document.getElementById('legend').innerHTML=Object.entries(L).filter(([k])=>k!=='dev'&&k!=='test').map(([k,v])=>`<span><i style="background:var(${v[1]})"></i>${v[0]}</span>`).join('')+'<span>Dotted gold = data in motion · numbers = step order</span>';
+render();
+
+/* ---------- clock, nav, reveal, counters ---------- */
+const tk=document.getElementById('ticks');
+for(let i=0;i<12;i++){const l=document.createElementNS(NS,'line');l.setAttribute('y1',-90);l.setAttribute('y2',i%3?-84:-79);l.setAttribute('stroke','#e3b95f');l.setAttribute('stroke-width',i%3?1:2.2);l.setAttribute('transform',`rotate(${i*30})`);tk.appendChild(l)}
+function tick(){const d=new Date(),s=d.getSeconds()+d.getMilliseconds()/1000,m=d.getMinutes()+s/60,h=d.getHours()%12+m/60;
+  document.getElementById('sh').style.transform=`rotate(${s*6}deg)`;document.getElementById('mh').style.transform=`rotate(${m*6}deg)`;document.getElementById('hh').style.transform=`rotate(${h*30}deg)`;requestAnimationFrame(tick)}
+tick();
+const io=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting)e.target.classList.add('in')}),{threshold:.08});
+document.querySelectorAll('.reveal').forEach(s=>io.observe(s));
+document.querySelectorAll('[data-n]').forEach(el=>{const n=+el.dataset.n;let i=0;const t=setInterval(()=>{el.textContent=++i;if(i>=n)clearInterval(t)},150)});
+const links=[...document.querySelectorAll('#nav a')];
+const so=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting)links.forEach(a=>a.classList.toggle('on',a.getAttribute('href')==='#'+e.target.id))}),{rootMargin:'-40% 0px -55% 0px'});
+document.querySelectorAll('section').forEach(s=>so.observe(s));
+</script>
+</body>
+</html>

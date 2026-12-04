@@ -19,7 +19,8 @@
     "list": "List",
     "map": "Map",
     "clock": "Clock",
-    "places": "Places"
+    "places": "Places",
+    "costs": "Expenses"
   },
   "auth": {
     "tagline": "Where is our family right now?",
@@ -211,5 +212,42 @@
     "SW": "SW",
     "W": "W",
     "NW": "NW"
+  },
+  "costs": {
+    "tab": {
+      "overview": "Overview",
+      "table": "Table",
+      "limits": "Limits"
+    },
+    "error": "Could not get the expense data.",
+    "retry": "Try again",
+    "refresh": "Refresh",
+    "last24h": "Last 24 hours",
+    "last30d": "Last 30 days",
+    "perMonth": "Per month (estimate)",
+    "allFree": "Everything is inside the free limits right now — nothing to pay.",
+    "paying": "Paid: {{names}}.",
+    "daily": "Cost per day",
+    "byService": "By service",
+    "service": "Service",
+    "what": "What",
+    "used": "Used in 30 days",
+    "free": "Free",
+    "cost": "Cost",
+    "noData": "no data",
+    "perDay": "day",
+    "perMonthShort": "mo.",
+    "total30": "Total for 30 days",
+    "limitsHint": "How much of the free limit is used. Above 100%, payment starts.",
+    "estimate": "This is an estimate: usage × Google’s price list. Exact amounts are in Google Cloud Billing.",
+    "unmetered": "Not counted here (far inside their free limits): {{names}}.",
+    "updated": "Updated {{time}}.",
+    "unm": {
+      "hosting": "Hosting",
+      "auth": "Authentication",
+      "pubsub": "Pub/Sub",
+      "secrets": "Secret Manager",
+      "build": "Cloud Build"
+    }
   }
 }
