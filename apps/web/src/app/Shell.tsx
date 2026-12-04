@@ -4,7 +4,7 @@ import { MapsProvider } from '../features/map/MapsProvider';
 import { usePref } from '../lib/prefs';
 import { useWakeLock } from '../lib/useWakeLock';
 import { ErrorBoundary } from '../ui/ErrorBoundary';
-import { TabBar, useSwipeTabs } from '../ui/TabBar';
+import { TabBar } from '../ui/TabBar';
 
 export const KEEP_AWAKE = 'keepAwake';
 
@@ -16,7 +16,6 @@ export function Shell() {
   useWakeLock(usePref(KEEP_AWAKE));
   const { pathname } = useLocation();
   const parent = PARENT[pathname];
-  const swipe = useSwipeTabs();
   return (
     <div className="shell">
       <header className="shell-header">
@@ -41,8 +40,7 @@ export function Shell() {
           </Link>
         </nav>
       </header>
-      <TabBar />
-      <main className="shell-main" {...swipe}>
+      <main className="shell-main">
         <MapsProvider>
           {/* Keyed by page: a crash on one tab leaves the header and tabs working, and another tab starts fresh. */}
           <ErrorBoundary key={pathname}>
@@ -50,6 +48,7 @@ export function Shell() {
           </ErrorBoundary>
         </MapsProvider>
       </main>
+      <TabBar />
     </div>
   );
 }

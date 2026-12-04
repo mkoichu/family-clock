@@ -4,7 +4,6 @@ import { FamilyDataProvider } from '../features/data/FamilyData';
 import { ViewersPage } from '../features/admin/ViewersPage';
 import { MapPage } from '../features/map/MapPage';
 import { ClockPage } from '../features/clock/ClockPage';
-import { CostsPage } from '../features/costs/CostsPage';
 import { JoinPage } from '../features/invite/JoinPage';
 import { ListView } from '../features/members/ListView';
 import { PlacesPage } from '../features/places/PlacesPage';
@@ -27,7 +26,6 @@ export function AppRoutes() {
         <Route path="/list" element={<ListView />} />
         <Route path="/map" element={<MapPage />} />
         <Route path="/clock" element={<ClockPage />} />
-        <Route path="/costs" element={<CostsPage />} />
         <Route path="/places" element={<PlacesPage />} />
         <Route path="/admin" element={<ViewersPage />} />
         <Route path="/settings" element={<SettingsPage />} />

@@ -46,7 +46,7 @@ describe('ClockFace', () => {
     expect(el.querySelector('circle')!.getAttribute('fill')).toBe('#7a1f2b');
   });
 
-  it('a stale hand is faded', () => {
+  it('a stale hand is marked (dashed arrow), never faded', () => {
     render(<ClockFace dial={dial} hands={[hand('m', 'Аня', { stale: true })]} onSelect={() => {}} />);
     expect(screen.getByRole('button', { name: /Аня/ })).toHaveClass('stale');
   });

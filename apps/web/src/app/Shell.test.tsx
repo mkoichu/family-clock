@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from '@testing-library/react';
+import { render, screen } from '@testing-library/react';
 import type { ReactNode } from 'react';
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router';
 import { describe, expect, it, vi } from 'vitest';
@@ -80,11 +80,11 @@ describe('Shell navigation', () => {
     expect(screen.getByRole('link', { name: /Назад/ })).toHaveAttribute('href', '/settings');
   });
 
-  it('the view tabs sit above the page, as one horizontal strip', () => {
+  it('the view tabs sit at the bottom, below the page', () => {
     const { container } = renderAt('/list');
     const nav = container.querySelector('.tab-bar')!;
     const main = container.querySelector('.shell-main')!;
-    expect(nav.compareDocumentPosition(main) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(main.compareDocumentPosition(nav) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     expect([...nav.querySelectorAll('a')].map((a) => a.getAttribute('href'))).toEqual([
       '/clock',
       '/list',
@@ -92,46 +92,8 @@ describe('Shell navigation', () => {
     ]);
   });
 
-  it('Expenses is a fourth tab for the admin only', () => {
+  it('the admin sees the same 3 tabs, with no Expenses tab', () => {
     renderAt('/list', true);
-    expect(screen.getByRole('link', { name: /Расходы/ })).toHaveAttribute('href', '/costs');
-  });
-
-  describe('swiping sideways moves to the next tab', () => {
-    const swipe = (container: HTMLElement, from: number, to: number, dy = 5, target?: Element) => {
-      const main = target ?? container.querySelector('.shell-main')!;
-      fireEvent.touchStart(main, { touches: [{ clientX: from, clientY: 100 }] });
-      fireEvent.touchEnd(main, { changedTouches: [{ clientX: to, clientY: 100 + dy }] });
-    };
-
-    it('left goes forward, right goes back, and the ends stay put', () => {
-      const { container } = renderAt('/list');
-      swipe(container, 300, 100);
-      expect(screen.getByTestId('where')).toHaveTextContent('/map');
-      swipe(container, 300, 100);
-      expect(screen.getByTestId('where')).toHaveTextContent('/map'); // last tab
-      swipe(container, 100, 300);
-      swipe(container, 100, 300);
-      expect(screen.getByTestId('where')).toHaveTextContent('/clock');
-      swipe(container, 100, 300);
-      expect(screen.getByTestId('where')).toHaveTextContent('/clock'); // first tab
-    });
-
-    it('a small move, a mostly vertical scroll, or a touch on a map or a slider does nothing', () => {
-      const { container } = renderAt('/list');
-      swipe(container, 200, 170);
-      swipe(container, 300, 100, 150);
-      const map = document.createElement('div');
-      map.className = 'map';
-      container.querySelector('.shell-main')!.append(map);
-      swipe(container, 300, 100, 5, map);
-      expect(screen.getByTestId('where')).toHaveTextContent('/list');
-    });
-
-    it('the Expenses tab joins the swipe order for the admin', () => {
-      const { container } = renderAt('/map', true);
-      swipe(container, 300, 100);
-      expect(screen.getByTestId('where')).toHaveTextContent('/costs');
-    });
+    expect(screen.queryByRole('link', { name: /Расходы/ })).toBeNull();
   });
 });

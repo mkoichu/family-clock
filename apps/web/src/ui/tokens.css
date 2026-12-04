@@ -19,6 +19,7 @@
   --tap: 56px;
   --radius: 16px;
   --shadow: 0 4px 16px rgb(27 42 74 / 0.18);
+  --tabbar-h: 76px;
   color-scheme: light;
 }
 
@@ -239,7 +240,7 @@ textarea {
 }
 .shell-main {
   flex: 1;
-  padding: 16px 16px calc(24px + env(safe-area-inset-bottom));
+  padding: 16px 16px calc(var(--tabbar-h) + 24px + env(safe-area-inset-bottom));
   width: 100%;
   max-width: 1100px;
   margin: 0 auto;
@@ -267,26 +268,27 @@ textarea {
   }
 }
 
-/* The view tabs: one horizontal strip right under the header, always in reach. */
 .tab-bar {
-  position: sticky;
-  top: 0;
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
   display: flex;
   justify-content: center;
   gap: 4px;
-  padding: 6px 8px;
+  padding: 6px 8px max(6px, env(safe-area-inset-bottom));
   background: var(--color-navy);
-  border-bottom: 4px solid var(--color-gold);
+  border-top: 4px solid var(--color-gold);
   z-index: 10;
 }
 .tab {
   flex: 1;
-  max-width: 240px;
-  min-height: 52px;
+  max-width: 220px;
+  min-height: 64px;
   display: flex;
+  flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 8px;
   border-radius: 12px;
   color: #e9e2cf;
   text-decoration: none;
@@ -294,7 +296,7 @@ textarea {
   font-weight: 600;
 }
 .tab-icon {
-  font-size: 24px;
+  font-size: 28px;
   line-height: 1;
 }
 .tab[aria-current='page'] {
@@ -633,6 +635,9 @@ hr {
   user-select: none;
 }
 @media (max-height: 520px) {
+  :root {
+    --tabbar-h: 60px;
+  }
   .clock-mode .big-button {
     min-height: 40px;
     padding: 2px 10px;
@@ -791,8 +796,9 @@ a.big-button {
   font-weight: 600;
   fill: var(--color-ink);
 }
-.clock-hand.stale {
-  opacity: 0.55;
+/* An old fix: the arrow turns dashed, the picture stays solid (a still phone reports rarely). */
+.clock-hand.stale > path:first-of-type {
+  stroke-dasharray: 8 6;
 }
 .hand-pop {
   transform-box: fill-box;
@@ -976,6 +982,9 @@ a.big-button {
 
 /* Phone turned sideways: slim header and tab bar, the mode switch beside the clock */
 @media (max-height: 520px) and (orientation: landscape) {
+  :root {
+    --tabbar-h: 52px;
+  }
   .shell-header {
     padding-top: max(4px, env(safe-area-inset-top));
     padding-bottom: 4px;
@@ -988,7 +997,9 @@ a.big-button {
     min-height: 40px;
   }
   .tab {
-    min-height: 40px;
+    flex-direction: row;
+    gap: 8px;
+    min-height: 44px;
   }
   .tab-icon {
     font-size: 22px;
@@ -1039,162 +1050,4 @@ a.big-button {
   border: 2px dashed var(--color-parchment-dark);
   border-radius: var(--radius);
   padding: 12px;
-}
-
-/* Expenses: sub-tabs switch between windows, so nothing here is one long scroll */
-.shell:has(.costs-page) {
-  height: 100dvh;
-}
-.shell:has(.costs-page) .shell-main {
-  display: flex;
-  flex-direction: column;
-  min-height: 0;
-  padding-top: 10px;
-}
-.costs-page {
-  flex: 1;
-  min-height: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-}
-.costs-head {
-  display: flex;
-  gap: 8px;
-  align-items: center;
-}
-.sub-tabs {
-  flex: 1;
-  display: flex;
-  gap: 6px;
-  overflow-x: auto;
-}
-.sub-tab {
-  flex: 1;
-  min-height: 48px;
-  padding: 0 16px;
-  border-radius: 999px;
-  border: 2px solid var(--color-navy);
-  background: var(--color-parchment);
-  color: var(--color-navy);
-  font-size: var(--text-base);
-  font-weight: 700;
-  cursor: pointer;
-  white-space: nowrap;
-}
-.sub-tab.on {
-  background: var(--color-navy);
-  color: #fff;
-  border-color: var(--color-gold);
-}
-.icon-circle.small {
-  width: 48px;
-  height: 48px;
-  font-size: 22px;
-}
-.costs-panel {
-  flex: 1;
-  min-height: 0;
-  overflow-y: auto;
-}
-.costs-panel h3 {
-  margin: 12px 0 4px;
-}
-.kpis {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
-  gap: 8px;
-}
-.kpi {
-  display: flex;
-  flex-direction: column;
-  padding: 10px 12px;
-  border: 2px solid var(--color-gold);
-  border-radius: var(--radius);
-  background: #fffaf0;
-}
-.kpi strong {
-  font-family: var(--font-display);
-  font-size: var(--text-xl);
-  color: var(--color-navy);
-}
-.costs-ok {
-  color: #2d6a3a;
-  font-weight: 700;
-}
-.costs-foot {
-  margin-top: 16px;
-}
-.chart {
-  width: 100%;
-  max-height: 200px;
-}
-.chart-axis {
-  stroke: var(--color-parchment-dark);
-}
-.chart-bar {
-  fill: var(--color-gold);
-}
-.chart-label {
-  font-size: 9px;
-  fill: #5b4b2a;
-}
-.hbars {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  display: grid;
-  gap: 8px;
-}
-.hbars li {
-  display: grid;
-  grid-template-columns: minmax(110px, 38%) 1fr 56px;
-  gap: 8px;
-  align-items: center;
-}
-.hbar-track {
-  height: 14px;
-  border-radius: 999px;
-  background: var(--color-parchment-dark);
-  overflow: hidden;
-}
-.hbar-fill {
-  display: block;
-  height: 100%;
-  background: var(--color-gold);
-}
-.hbar-fill.ok {
-  background: #4f8a5b;
-}
-.hbar-fill.warn {
-  background: #d49a1c;
-}
-.hbar-fill.over {
-  background: #b3322f;
-}
-.hbar-text {
-  text-align: right;
-  font-weight: 700;
-}
-.table-wrap {
-  overflow: auto;
-}
-.costs-table {
-  width: 100%;
-  border-collapse: collapse;
-  font-size: var(--text-base);
-}
-.costs-table th,
-.costs-table td {
-  padding: 8px;
-  text-align: left;
-  border-bottom: 1px solid var(--color-parchment-dark);
-}
-.costs-table td:nth-child(n + 3),
-.costs-table th:nth-child(n + 3) {
-  text-align: right;
-}
-.costs-table tr.paying td {
-  font-weight: 700;
-  background: #fff4d6;
 }

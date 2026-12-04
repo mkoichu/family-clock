@@ -12,5 +12,4 @@ it('keeps the deployed function names', () =>
     'owntracks',
     'respondInvite',
     'syncViewerMirror',
-    'usage',
   ]));
