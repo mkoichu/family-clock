@@ -131,10 +131,11 @@ export function ClockFace({ dial, hands, onSelect }: Props) {
         const tipY = C - hand.length;
         const label = firstName(hand.name);
         const tagW = Math.max(60, label.length * 13 + 20); // fits the name, so neighbours' tags overlap less
+        // An old fix looks like any other hand (a still phone reports rarely); its title says when it was seen.
         return (
           <g
             key={hand.id}
-            className={hand.stale ? 'clock-hand stale' : 'clock-hand'}
+            className="clock-hand"
             role="button"
             tabIndex={0}
             aria-label={hand.title}

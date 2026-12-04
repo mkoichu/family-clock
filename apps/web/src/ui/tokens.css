@@ -796,10 +796,6 @@ a.big-button {
   font-weight: 600;
   fill: var(--color-ink);
 }
-/* An old fix: the arrow turns dashed, the picture stays solid (a still phone reports rarely). */
-.clock-hand.stale > path:first-of-type {
-  stroke-dasharray: 8 6;
-}
 .hand-pop {
   transform-box: fill-box;
   transform-origin: 50% 33%; /* the head's centre: the name tag hangs below it */
