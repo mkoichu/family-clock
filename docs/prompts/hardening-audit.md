@@ -37,6 +37,54 @@ functions and scripts, bad-practice code, and stability or cost problems. Leave 
    non-2xx forever); only bad credentials get 401. The UI stays Russian/English and grandparent-friendly.
 8. Do not commit unless I ask. Before any "done" claim, run and show:
    `npm run lint && npm run typecheck && npm test && npm run test:emulators`.
+9. **No regressions. This rule outranks every fix.** A fix that changes or breaks any flow or
+   pipeline listed in "Protect working flows" below is not a fix: revert it and report the row as
+   skipped, with the reason. When a fix must change user-visible behaviour (e.g. revoked links can
+   no longer re-activate), say so in the report and get my explicit approval for that row first.
+
+## Protect working flows
+
+These must work exactly as before, after every change. Read the code path of each one before
+touching anything it uses.
+
+**User flows**
+
+- Google sign-in, stay signed in, sign-out; non-allowlisted user sees the no-access screen.
+- Admin: add / remove a viewer (`ViewersPage`), see usage and costs.
+- Invite: create invite, share via Gmail / WhatsApp / copy, re-invite an existing member.
+- Join page (`/join/...#t=...`): info, Join, Decline, Stop sharing, "It works!" confirmation,
+  manual-setup fallback, iPhone and Android setup steps, OwnTracks config link.
+- OwnTracks ingest: valid post stored; bad payload `200 []`; bad credentials 401; revoked member 401.
+- List, Map, Clock tabs: live updates, places / addresses modes, transit labels, stale status,
+  member editor (name, phone, photo crop, colour, home, work, personal places).
+- Places page: add / edit / delete place, emoji search, photo; family radius in Settings.
+- Settings: language switch (ru / en), keep-awake, sign-out; PWA install and update banner; offline.
+
+**Backend flows**
+
+- `syncViewerMirror`, `cleanupDeletedMember`, place enrichment trigger, `usage` callable.
+
+**Pipelines**
+
+- `npm run dev`, `npm run build`, `npm run lint`, `npm run typecheck`, `npm test`,
+  `npm run test:emulators`, `npm run e2e`, `npm run regression` (HTML report),
+  `scripts/ensure-emulator-secrets.mjs`, `.github/workflows/ci.yml`.
+- `npm run deploy` must still work: check only with `npm run build` and the emulators (which load
+  the built functions and both rule files). Never run any `firebase deploy` command, not even
+  `--dry-run`: it talks to the real project. Functions must keep the same export names and regions
+  (renaming or removing an export deletes the deployed function on the next deploy). Compare
+  `Object.keys` of the built `functions/lib/index.js` exports before and after.
+- Hosting rewrite `/api/owntracks` still reaches `owntracks` in `europe-west1`.
+
+**Baseline before any change.** Before Phase 2, run `npm run regression` once and save
+`reports/latest.html` as `reports/baseline.html`. Record the pass / fail / skip counts per suite.
+Tests already failing are pre-existing: list them, do not hide them, do not "fix" them by deleting
+or loosening the test.
+
+**Never** delete, skip (`.skip`, `.only`), or weaken an existing test to make a fix pass. Never
+change a public contract (Firestore field names, RTDB paths, callable names and payloads, the
+OwnTracks response, URL formats of existing invite links) without listing it as a breaking change
+and getting my approval. Existing invite links already sent to family members must keep working.
 
 ## Phase 1: map the trust boundaries
 
@@ -53,7 +101,7 @@ trusts. Entry points: each Firestore collection, each RTDB path, `owntracks` HTT
 `createInvite`, `respondInvite`, `usage`, the `syncViewerMirror` / `cleanupDeletedMember` /
 enrichment triggers, the join link `/join/...#t=...`, the Maps API keys.
 
-## Phase 2: audit checklist
+## Phase 1, part 2: audit checklist
 
 Work through every item. Each one is a lead to verify, not a known bug.
 
@@ -267,11 +315,20 @@ Stop there and wait for my approval of which rows to fix.
 
 For each approved row, in severity order:
 
-1. Write the failing test first. Run it. Show it fail.
-2. Make the smallest fix at the root cause. Grep all callers first.
-3. Run the test. Show it pass.
-4. After all fixes: `npm run lint && npm run typecheck && npm test && npm run test:emulators`, and
-   `npm run e2e` if any UI, hosting header or service worker change. Show the output.
-5. Update the report: each row marked fixed / skipped (why) / no change needed.
+1. Name which flows and pipelines from "Protect working flows" the fix touches.
+2. Write the failing test first. Run it. Show it fail. If the touched flow has no test yet, first add
+   a test that pins its current behaviour and passes, so a regression would show.
+3. Make the smallest fix at the root cause. Grep all callers first.
+4. Run the new test plus the suites that cover the touched flows. Show them pass.
+5. Keep each fix independent and small, so any one can be reverted alone. Deletions of dead code and
+   refactors go last, after all bug and security fixes pass, one row at a time.
+6. After all fixes run the full `npm run regression` and `npm run build`. Compare with
+   `reports/baseline.html`: no test that passed before may fail now, and the counts may only grow.
+   Show the comparison.
+7. For any UI, hosting header, service worker or Maps change: run `npm run e2e`, then start
+   `npm run dev` and click through the touched user flows on desktop and a mobile viewport
+   (Playwright with Pixel 7 and iPhone 15 profiles). Report what you checked.
+8. Update the report: each row marked fixed / skipped (why) / no change needed, and list every
+   user-visible behaviour change.
 
 End with: what you did not check, and any risk I must act on myself.

@@ -70,7 +70,9 @@ describe('CostsPage', () => {
     const row = within(table).getByText('Nearby places (Places)').closest('tr')!;
     expect(row).toHaveTextContent('12 000'); // used in 30 days
     expect(row).toHaveTextContent(/\$224\.00/);
-    expect(within(table).getByText('Address lookups (Geocoding)').closest('tr')).toHaveTextContent('$0');
+    expect(within(table).getByText('Address lookups (Geocoding)').closest('tr')).toHaveTextContent(
+      'нет данных',
+    ); // not measured: no usage sent
     expect(within(table).getByText('Document writes').closest('tr')).toHaveTextContent('нет данных');
 
     await userEvent.click(screen.getByRole('tab', { name: 'Лимиты' }));
