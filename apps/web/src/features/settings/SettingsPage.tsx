@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router';
 import { KEEP_AWAKE } from '../../app/Shell';
@@ -18,7 +19,19 @@ export function SettingsPage() {
   const { t, i18n } = useTranslation();
   const { user, isAdmin, signOut } = useAuth();
   const keepAwake = usePref(KEEP_AWAKE);
-  const placeRadiusM = usePlaceRadius();
+  const savedRadiusM = usePlaceRadius();
+  const [radiusM, setRadiusM] = useState(savedRadiusM);
+  const [saved, setSaved] = useState<'idle' | 'ok' | 'failed'>('idle');
+  const unsaved = radiusM !== savedRadiusM;
+
+  async function save() {
+    try {
+      await settingsRepo.setPlaceRadius(radiusM);
+      setSaved('ok');
+    } catch {
+      setSaved('failed');
+    }
+  }
   return (
     <div className="settings-list">
       <h2>{t('settings.title')}</h2>
@@ -54,7 +67,7 @@ export function SettingsPage() {
       <Card>
         <div className="field">
           <label htmlFor="place-radius">
-            <strong>{t('settings.placeRadius', { m: placeRadiusM })}</strong>
+            <strong>{t('settings.placeRadius', { m: radiusM })}</strong>
           </label>
           <input
             id="place-radius"
@@ -62,10 +75,22 @@ export function SettingsPage() {
             min={50}
             max={2000}
             step={50}
-            value={placeRadiusM}
-            onChange={(e) => void settingsRepo.setPlaceRadius(Number(e.target.value))}
+            value={radiusM}
+            onChange={(e) => {
+              setRadiusM(Number(e.target.value));
+              setSaved('idle');
+            }}
           />
           <p className="muted">{t('settings.placeRadiusHint')}</p>
+          <BigButton icon="💾" disabled={!unsaved} onClick={() => void save()}>
+            {t('common.save')}
+          </BigButton>
+          {saved === 'ok' && <p role="status">✅ {t('settings.saved')}</p>}
+          {saved === 'failed' && (
+            <p role="alert" className="field-error">
+              {t('common.error')}
+            </p>
+          )}
         </div>
       </Card>
       <Card className="button-row">

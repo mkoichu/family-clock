@@ -2,7 +2,10 @@ import { haversineMeters } from './geo';
 import { matchPlace } from './places';
 import type { Location, Member, Place } from './types';
 
-export type ClockSlot = { kind: 'home' | 'work' | 'travel' | 'lost' } | { kind: 'place'; placeId: string };
+export type ClockSlot =
+  | { kind: 'home' | 'work' | 'travel' | 'lost' }
+  | { kind: 'place'; placeId: string }
+  | { kind: 'own'; id: string }; // one of the member's own places
 
 export const STALE_MS = 30 * 60 * 1000;
 /** How close counts as "at" home, work or a place, until the family changes it in Settings. */
@@ -13,8 +16,8 @@ export function isStale(loc: Location | null, nowMs: number): boolean {
 }
 
 /**
- * Where a member's clock hand points. Priority: lost, home, work, nearest special place, travel;
- * so a personal place wins where its circle overlaps a shared one. One radius serves them all.
+ * Where a member's clock hand points. Priority: lost, home, work, their own places, the nearest shared
+ * place, travel; so a personal place wins where its circle overlaps a shared one. One radius serves all.
  */
 export function resolveSlot(
   member: Member,
@@ -26,6 +29,8 @@ export function resolveSlot(
   if (!loc || isStale(loc, nowMs)) return { kind: 'lost' };
   if (member.home && haversineMeters(loc, member.home) <= radiusM) return { kind: 'home' };
   if (member.work && haversineMeters(loc, member.work) <= radiusM) return { kind: 'work' };
+  const own = matchPlace(loc, member.places ?? [], radiusM);
+  if (own) return { kind: 'own', id: own.id };
   const place = matchPlace(loc, places, radiusM);
   return place ? { kind: 'place', placeId: place.id } : { kind: 'travel' };
 }
@@ -41,8 +46,9 @@ export function buildDial(places: Place[]): ClockSlot[] {
   ];
 }
 
-export const sameSlot = (a: ClockSlot, b: ClockSlot): boolean =>
-  a.kind === b.kind && (a.kind !== 'place' || (b.kind === 'place' && a.placeId === b.placeId));
+const slotId = (s: ClockSlot) => (s.kind === 'place' ? s.placeId : s.kind === 'own' ? s.id : '');
+
+export const sameSlot = (a: ClockSlot, b: ClockSlot): boolean => a.kind === b.kind && slotId(a) === slotId(b);
 
 /** Degrees clockwise from 12 o'clock, evenly spaced; -1 when the slot is not on the dial. */
 export function slotAngle(dial: ClockSlot[], slot: ClockSlot): number {

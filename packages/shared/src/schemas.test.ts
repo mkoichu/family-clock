@@ -61,6 +61,17 @@ describe('memberEditSchema', () => {
     expect(memberEditSchema.safeParse({ name: 'A', phone: 'call me' }).success).toBe(false);
   });
 
+  it('accepts up to 10 personal places with a name and an address', () => {
+    const place = { id: 'p1', name: ' Спортзал ', address: 'Herzl 1', lat: 32, lng: 34 };
+    expect(memberEditSchema.parse({ name: 'A', places: [place] }).places).toEqual([
+      { ...place, name: 'Спортзал' },
+    ]);
+    expect(memberEditSchema.safeParse({ name: 'A', places: Array(11).fill(place) }).success).toBe(false);
+    for (const bad of [{ name: ' ' }, { address: '' }, { id: '' }, { lat: 91 }]) {
+      expect(memberEditSchema.safeParse({ name: 'A', places: [{ ...place, ...bad }] }).success).toBe(false);
+    }
+  });
+
   it('treats empty email/phone as absent', () => {
     const r = memberEditSchema.parse({ name: 'A', email: '', phone: '' });
     expect(r.email).toBeUndefined();

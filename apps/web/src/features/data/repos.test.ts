@@ -54,6 +54,7 @@ describe('membersRepo.update', () => {
             color: DELETE,
             home: DELETE,
             work: DELETE,
+            places: DELETE,
           },
         ],
       },

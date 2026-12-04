@@ -1019,3 +1019,34 @@ a.big-button {
     max-width: 100%;
   }
 }
+
+/* Compact round icon button (the map's "show everyone"): leaves the room to the search box. */
+.icon-circle {
+  flex: none;
+  width: var(--tap);
+  height: var(--tap);
+  border-radius: 50%;
+  border: 2px solid var(--color-navy);
+  background: var(--color-parchment);
+  font-size: 26px;
+  line-height: 1;
+  cursor: pointer;
+  box-shadow: var(--shadow);
+}
+.icon-circle.on {
+  background: var(--color-navy);
+}
+.more-fields {
+  margin: 8px 0 16px;
+}
+.more-fields > summary {
+  cursor: pointer;
+  font-size: var(--text-lg);
+  font-weight: 600;
+  padding: 8px 0;
+}
+.own-place {
+  border: 2px dashed var(--color-parchment-dark);
+  border-radius: var(--radius);
+  padding: 12px;
+}

@@ -39,7 +39,8 @@
     "update": "Доступна новая версия",
     "updateNow": "Обновить",
     "placeRadius": "Радиус мест: {{m}} м",
-    "placeRadiusHint": "Насколько близко человек должен быть, чтобы считаться «там»: дом, работа и все места. Дом и работа важнее других мест рядом. Для всей семьи."
+    "placeRadiusHint": "Насколько близко человек должен быть, чтобы считаться «там»: дом, работа и все места. Дом и работа важнее других мест рядом. Для всей семьи.",
+    "saved": "Сохранено"
   },
   "status": {
     "noLocationYet": "Пока нет данных о местоположении",
@@ -86,7 +87,14 @@
     "resendWarning": "Новая ссылка отключит телефон {{name}}, пока он(а) снова не нажмёт «Подключить». Продолжить?",
     "cropHint": "Передвиньте фото пальцем и приблизьте, чтобы лицо было в круге.",
     "zoom": "Приблизить",
-    "usePhoto": "Готово"
+    "usePhoto": "Готово",
+    "addPlace": "Добавить место",
+    "newPlace": "Новое место",
+    "removePlace": "Убрать место «{{name}}»",
+    "removePlaceShort": "Убрать",
+    "placeIncomplete": "Укажите название и адрес места",
+    "contact": "Телефон и почта",
+    "reframe": "Изменить кадр"
   },
   "places": {
     "title": "Особые места",
@@ -159,11 +167,11 @@
     "offlineText": "Не удалось связаться с сервером. Проверьте интернет и попробуйте ещё раз.",
     "retry": "Попробовать снова",
     "step2Hint": "OwnTracks покажет настройки — нажмите «Apply» внизу (в старых версиях ✓ вверху справа). Готово!",
-    "step2HintIos": "OwnTracks спросит «Process Configuration» — нажмите «Continue». Готово!",
+    "step2HintIos": "OwnTracks спросит «Process Configuration» — нажмите «Continue». Готово, если на карте OwnTracks выбран режим «Move» (а не «Significant»).",
     "step3Hint": "Android: выберите «Разрешить в любом режиме». Если спросят про экономию батареи — разрешите OwnTracks работать в фоне.",
     "step3HintIos": "Если OwnTracks спросит — нажмите «Разрешить при использовании», затем откройте Настройки → OwnTracks → Геопозиция → «Всегда» и включите «Точная геопозиция».",
     "stepAndroidSetup": "Android: откройте OwnTracks и пройдите приветствие. Затем ☰ → Настройки (Preferences) → Удалённое управление (Remote Control) → включите «Allow external configuration» → ENABLE.",
-    "stepIosSetup": "iPhone: откройте OwnTracks, затем внизу «Settings» → «Remote Control» → включите «Allow external configuration» → «Continue».",
+    "stepIosSetup": "iPhone: откройте OwnTracks → нажмите «ⓘ» (вверху слева) → «Parameters» → «Remote Control» → включите «Allow external configuration» → «Continue».",
     "waitingTitle": "Ждём сигнал от телефона…",
     "waitingText": "Выполните шаги ниже. Когда телефон пришлёт местоположение, здесь появится ✅ — страница проверяет сама.",
     "workingTitle": "Всё работает!",

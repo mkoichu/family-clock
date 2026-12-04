@@ -2,7 +2,6 @@ import { smallestEnclosingCircle, type LatLng, type Member } from '@family-clock
 import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Avatar } from '../../ui/Avatar';
-import { BigButton } from '../../ui/BigButton';
 import { useFamily } from '../data/FamilyData';
 import { MemberEditor } from '../members/MemberEditor';
 import { MapView, type MapViewProps } from './MapView';
@@ -79,14 +78,16 @@ export function MapPage() {
             </div>
           )}
         </div>
-        <BigButton
-          icon="⭕"
-          variant={showAll ? 'primary' : 'secondary'}
+        <button
+          type="button"
+          className={`icon-circle ${showAll ? 'on' : ''}`}
+          aria-label={t('map.showEveryone')}
+          title={t('map.showEveryone')}
           aria-pressed={showAll}
           onClick={showEveryone}
         >
-          {t('map.showEveryone')}
-        </BigButton>
+          ⭕
+        </button>
       </div>
       {unavailable.length > 0 && (
         <p className="map-message unavailable" role="status" aria-label={t('map.unavailableLabel')}>

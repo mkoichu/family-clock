@@ -30,6 +30,12 @@ export interface PlaceInfo extends LatLng {
   at: number;
 }
 
+/** A place only this person has (a gym, a friend's flat), looked up by address. */
+export interface MemberPlace extends Address {
+  id: string;
+  name: string;
+}
+
 export interface Member {
   id: string;
   name: string;
@@ -41,6 +47,7 @@ export interface Member {
   color?: string;
   home?: Address;
   work?: Address;
+  places?: MemberPlace[];
   status: MemberStatus;
   placeInfo?: PlaceInfo;
 }

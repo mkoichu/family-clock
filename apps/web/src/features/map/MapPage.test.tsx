@@ -49,6 +49,14 @@ describe('MapPage', () => {
     expect(screen.getByText('Никого не найдено')).toBeInTheDocument();
   });
 
+  it('"Show everyone" is a compact round icon button, so the search box gets the room', () => {
+    renderWithFamily(<MapPage />, { members: [anya], locations: { a: fresh(32, 34.8) } });
+    const button = screen.getByRole('button', { name: /Показать всех/ });
+    expect(button).toHaveClass('icon-circle');
+    expect(button).toHaveTextContent(/^⭕$/); // the label lives in aria-label / title only
+    expect(button).toHaveAttribute('title', 'Показать всех');
+  });
+
   it('"Show everyone" with nobody fresh shows a message and no circle', async () => {
     renderWithFamily(<MapPage />, { members: [anya], locations: { a: fresh(32, 34.8, 90) } });
     await userEvent.click(screen.getByRole('button', { name: /Показать всех/ }));

@@ -18,6 +18,10 @@ export function placeLine(
   const slot = entry.lastSlot;
   if (slot?.kind === 'home') return { text: `🏠 ${t('slots.home')}` };
   if (slot?.kind === 'work') return { text: `💼 ${t('slots.work')}` };
+  if (slot?.kind === 'own') {
+    const own = member.places?.find((p) => p.id === slot.id);
+    if (own) return { text: `📍 ${own.name}` };
+  }
   if (slot?.kind === 'place') {
     const place = places.find((p) => p.id === slot.placeId);
     if (place) return { text: `${place.icon} ${place.name}` };

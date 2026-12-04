@@ -55,6 +55,19 @@ describe('buildClock', () => {
     expect(dial[0]).toMatchObject({ icon: '🏠', lines: ['Дома'] });
   });
 
+  it("a member's own place is a dial slot named after it, apart from other people's places of the same name", () => {
+    const gym = (id: string, lat: number) => ({ id, name: 'Спортзал', address: 'x', lat, lng: 34 });
+    const { dial, hands } = clock(
+      [m('a', 'Аня', { places: [gym('g', 32.1)] }), m('b', 'Боря', { places: [gym('g', 32.2)] })],
+      { a: at(32.1, 34), b: at(32.2, 34) },
+    );
+    expect(dial.map((s) => [s.key, s.icon, s.lines])).toEqual([
+      ['own:a:g', '📍', ['Спортзал']],
+      ['own:b:g', '📍', ['Спортзал']],
+    ]);
+    expect(hands.map((h) => h.angle)).toEqual([0, 180]);
+  });
+
   it('a member at home points at Home', () => {
     const { hands } = clock([m('a', 'Аня', { home })], { a: at(31, 34) });
     expect(hands[0]).toMatchObject({ id: 'a', angle: 0, stale: false });

@@ -98,6 +98,17 @@ describe('members', () => {
     );
   });
 
+  it("viewer can save a member's own places (up to 10), nothing else in that list's shape", async () => {
+    const one = { id: 'g1', name: 'Спортзал', address: 'Herzl 1', lat: 32, lng: 34 };
+    const m1 = doc(as(GRANDMA), 'members', 'm1');
+    await assertSucceeds(updateDoc(m1, { places: [one] }));
+    await assertSucceeds(updateDoc(m1, { places: [] }));
+    await assertSucceeds(updateDoc(m1, { places: Array(10).fill(one) }));
+    await assertFails(updateDoc(m1, { places: Array(11).fill(one) }));
+    await assertFails(updateDoc(m1, { places: 'gym' }));
+    await assertFails(updateDoc(doc(as(STRANGER), 'members', 'm1'), { places: [one] }));
+  });
+
   it('viewer cannot change status or placeInfo', async () => {
     await assertFails(updateDoc(doc(as(GRANDMA), 'members', 'm1'), { status: 'revoked' }));
     await assertFails(updateDoc(doc(as(GRANDMA), 'members', 'm1'), { placeInfo: { city: 'x' } }));

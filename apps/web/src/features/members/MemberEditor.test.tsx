@@ -48,6 +48,34 @@ describe('MemberEditor', () => {
     expect(at(/Работа/)).toBeLessThan(at(/Эл. почта/));
   });
 
+  it('phone and email are tucked into a folded section, and open if one of them is invalid', async () => {
+    render(<MemberEditor member={anya} onClose={onClose} />);
+    const more = screen.getByText('Телефон и почта').closest('details')!;
+    expect(more).not.toHaveAttribute('open');
+    await setField(/Телефон/, 'call me');
+    await userEvent.click(screen.getByRole('button', { name: /Сохранить/ }));
+    expect(more).toHaveAttribute('open');
+    expect(screen.getByText('Неверный номер телефона')).toBeVisible();
+  });
+
+  it('a photo can be reframed without choosing it again: first from the original, later from the saved one', async () => {
+    const { unmount } = render(<MemberEditor member={anya} onClose={onClose} />);
+    expect(screen.queryByRole('button', { name: /Изменить кадр/ })).toBeNull(); // no photo yet
+    await userEvent.upload(
+      screen.getByLabelText(/Выбрать фото/),
+      new File(['x'], 'me.jpg', { type: 'image/jpeg' }),
+    );
+    await userEvent.click(screen.getByRole('button', { name: 'crop me.jpg' }));
+    await userEvent.click(screen.getByRole('button', { name: /Изменить кадр/ }));
+    expect(screen.getByRole('button', { name: 'crop me.jpg' })).toBeInTheDocument(); // the original file again
+    unmount();
+
+    const saved = 'data:image/webp;base64,AAAA';
+    render(<MemberEditor member={{ ...anya, avatar: saved }} onClose={onClose} />);
+    await userEvent.click(screen.getByRole('button', { name: /Изменить кадр/ }));
+    expect(await screen.findByRole('button', { name: /crop avatar/ })).toBeInTheDocument();
+  });
+
   it('home and work suggest addresses while typing', async () => {
     render(<MemberEditor member={anya} onClose={onClose} />);
     await userEvent.type(screen.getByLabelText(/Работа/), 'Герцль');
@@ -125,6 +153,64 @@ describe('MemberEditor', () => {
     await userEvent.click(screen.getByRole('button', { name: /Сохранить/ }));
     expect(screen.getByText('Адрес не найден')).toBeInTheDocument();
     expect(update).not.toHaveBeenCalled();
+  });
+
+  describe('places of their own', () => {
+    const gym = { id: 'g1', name: 'Спортзал', address: 'Herzl 1', lat: 31, lng: 35 };
+
+    it('come below home and work; add one with a name and an address, geocoded on save', async () => {
+      render(<MemberEditor member={anya} onClose={onClose} />);
+      await userEvent.click(screen.getByRole('button', { name: /Добавить место/ }));
+      await userEvent.type(screen.getByLabelText('Название'), 'Спортзал');
+      await userEvent.type(screen.getByLabelText('Адрес'), 'Herzl 1');
+      await userEvent.click(screen.getByRole('button', { name: /Сохранить/ }));
+      expect(geocode).toHaveBeenCalledWith('Herzl 1');
+      expect(update).toHaveBeenCalledWith(
+        'a',
+        expect.objectContaining({
+          places: [{ id: expect.any(String), name: 'Спортзал', address: 'Herzl 1', lat: 32, lng: 34 }],
+        }),
+      );
+      const labels = [...document.querySelectorAll('.field label')].map((l) => l.textContent ?? '');
+      expect(labels.findIndex((l) => /Работа/.test(l))).toBeLessThan(labels.indexOf('Название'));
+    });
+
+    it('a saved place keeps its coordinates while its address is unchanged', async () => {
+      render(<MemberEditor member={{ ...anya, places: [gym] }} onClose={onClose} />);
+      expect(screen.getByLabelText('Название')).toHaveValue('Спортзал');
+      await userEvent.click(screen.getByRole('button', { name: /Сохранить/ }));
+      expect(geocode).not.toHaveBeenCalled();
+      expect(update).toHaveBeenCalledWith('a', expect.objectContaining({ places: [gym] }));
+    });
+
+    it('can be removed, and a row left empty is ignored', async () => {
+      render(<MemberEditor member={{ ...anya, places: [gym] }} onClose={onClose} />);
+      await userEvent.click(screen.getByRole('button', { name: /Убрать место «Спортзал»/ }));
+      expect(screen.queryByLabelText('Название')).toBeNull();
+      await userEvent.click(screen.getByRole('button', { name: /Добавить место/ }));
+      await userEvent.click(screen.getByRole('button', { name: /Сохранить/ }));
+      expect(update).toHaveBeenCalledWith('a', expect.not.objectContaining({ places: expect.anything() }));
+    });
+
+    it('need both a name and an address; an unknown address blocks saving', async () => {
+      render(<MemberEditor member={anya} onClose={onClose} />);
+      await userEvent.click(screen.getByRole('button', { name: /Добавить место/ }));
+      await userEvent.type(screen.getByLabelText('Название'), 'Спортзал');
+      await userEvent.click(screen.getByRole('button', { name: /Сохранить/ }));
+      expect(screen.getByText('Укажите название и адрес места')).toBeInTheDocument();
+      expect(update).not.toHaveBeenCalled();
+      geocode.mockResolvedValueOnce(null as never);
+      await userEvent.type(screen.getByLabelText('Адрес'), 'nowhere');
+      await userEvent.click(screen.getByRole('button', { name: /Сохранить/ }));
+      expect(screen.getByText('Адрес не найден')).toBeInTheDocument();
+      expect(update).not.toHaveBeenCalled();
+    });
+
+    it('at most 10 places', async () => {
+      const ten = Array.from({ length: 10 }, (_, i) => ({ ...gym, id: `g${i}` }));
+      render(<MemberEditor member={{ ...anya, places: ten }} onClose={onClose} />);
+      expect(screen.queryByRole('button', { name: /Добавить место/ })).toBeNull();
+    });
   });
 
   it('delete needs confirmation', async () => {

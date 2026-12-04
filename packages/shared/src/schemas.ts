@@ -27,6 +27,14 @@ export const addressSchema = z.object({ address: z.string().trim().max(200), lat
 
 export const emailSchema = z.string().trim().toLowerCase().pipe(z.email());
 
+export const memberPlaceSchema = z.object({
+  id: z.string().min(1).max(40),
+  name: z.string().trim().min(1).max(40),
+  address: z.string().trim().min(1).max(200),
+  lat,
+  lng,
+});
+
 export const memberEditSchema = z.object({
   name: z.string().trim().min(1).max(60),
   email: emailSchema.optional().or(blankToUndefined),
@@ -44,6 +52,7 @@ export const memberEditSchema = z.object({
     .optional(),
   home: addressSchema.optional(),
   work: addressSchema.optional(),
+  places: z.array(memberPlaceSchema).max(10).optional(),
 });
 export type MemberEdit = z.infer<typeof memberEditSchema>;
 

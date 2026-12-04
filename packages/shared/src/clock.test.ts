@@ -4,6 +4,7 @@ import {
   DEFAULT_PLACE_RADIUS_M,
   isStale,
   resolveSlot,
+  sameSlot,
   slotAngle,
   STALE_MS,
   type ClockSlot,
@@ -87,6 +88,16 @@ describe('resolveSlot', () => {
     expect(resolveSlot(m, fresh(32.1, 34.9), [office], NOW, 1000)).toEqual({ kind: 'work' });
   });
 
+  it("a member's own places come after home and work but before the shared places", () => {
+    const gym = { id: 'g1', name: 'Спортзал', address: 'Herzl 1', lat: 32.05, lng: 34.75 }; // same spot as the beach
+    const sporty: Member = { ...m, places: [gym, { ...gym, id: 'g2', lat: 32.0001 }] };
+    expect(resolveSlot(sporty, fresh(32.05, 34.75), [bPlace], NOW)).toEqual({ kind: 'own', id: 'g1' });
+    expect(resolveSlot(sporty, fresh(32.0, 34.8), [bPlace], NOW)).toEqual({ kind: 'home' }); // home still wins
+    expect(resolveSlot(m, fresh(32.05, 34.75), [bPlace], NOW)).toEqual({ kind: 'place', placeId: 'b' }); // others unaffected
+    const homeIsGym: Member = { ...sporty, home: { address: 'x', lat: 32.05, lng: 34.75 } };
+    expect(resolveSlot(homeIsGym, fresh(32.05, 34.75), [], NOW)).toEqual({ kind: 'home' });
+  });
+
   it('travel when matches nothing', () => {
     expect(resolveSlot(m, fresh(33, 35), [aPlace, bPlace], NOW)).toEqual({ kind: 'travel' });
   });
@@ -94,6 +105,14 @@ describe('resolveSlot', () => {
   it('member without home/work still resolves places', () => {
     const bare: Member = { id: 'x', name: 'X', status: 'active' };
     expect(resolveSlot(bare, fresh(32.05, 34.75), [bPlace], NOW)).toEqual({ kind: 'place', placeId: 'b' });
+  });
+});
+
+describe('sameSlot', () => {
+  it('compares own places by id', () => {
+    expect(sameSlot({ kind: 'own', id: 'a' }, { kind: 'own', id: 'a' })).toBe(true);
+    expect(sameSlot({ kind: 'own', id: 'a' }, { kind: 'own', id: 'b' })).toBe(false);
+    expect(sameSlot({ kind: 'own', id: 'a' }, { kind: 'place', placeId: 'a' })).toBe(false);
   });
 });
 

@@ -39,7 +39,8 @@
     "update": "A new version is available",
     "updateNow": "Update",
     "placeRadius": "Place radius: {{m}} m",
-    "placeRadiusHint": "How close someone must be to count as “there”: home, work and all places. Home and work win over other places nearby. For the whole family."
+    "placeRadiusHint": "How close someone must be to count as “there”: home, work and all places. Home and work win over other places nearby. For the whole family.",
+    "saved": "Saved"
   },
   "status": {
     "noLocationYet": "No location yet",
@@ -86,7 +87,14 @@
     "resendWarning": "A new link disconnects {{name}}’s phone until they tap “Connect” again. Continue?",
     "cropHint": "Drag the photo and zoom so the face fits the circle.",
     "zoom": "Zoom",
-    "usePhoto": "Done"
+    "usePhoto": "Done",
+    "addPlace": "Add a place",
+    "newPlace": "New place",
+    "removePlace": "Remove place “{{name}}”",
+    "removePlaceShort": "Remove",
+    "placeIncomplete": "Enter a name and an address for the place",
+    "contact": "Phone and email",
+    "reframe": "Adjust the photo"
   },
   "places": {
     "title": "Special places",
@@ -159,11 +167,11 @@
     "offlineText": "Couldn't reach the server. Check your internet and try again.",
     "retry": "Try again",
     "step2Hint": "OwnTracks shows the settings — tap «Apply» at the bottom (older versions: ✓ at the top right). Done!",
-    "step2HintIos": "OwnTracks asks «Process Configuration» — tap «Continue». Done!",
+    "step2HintIos": "OwnTracks asks «Process Configuration» — tap «Continue». Done when OwnTracks’ map shows the «Move» mode (not «Significant»).",
     "step3Hint": "Android: choose “Allow all the time”. If asked about battery optimization, let OwnTracks run in the background.",
     "step3HintIos": "If OwnTracks asks, tap «Allow While Using App», then open Settings → OwnTracks → Location → «Always» and turn on «Precise Location».",
     "stepAndroidSetup": "Android: open OwnTracks and go through the welcome screens. Then ☰ → Preferences → Remote Control → turn on “Allow external configuration” → ENABLE.",
-    "stepIosSetup": "iPhone: open OwnTracks, then at the bottom «Settings» → «Remote Control» → turn on «Allow external configuration» → «Continue».",
+    "stepIosSetup": "iPhone: open OwnTracks → tap «ⓘ» (top left) → «Parameters» → «Remote Control» → turn on «Allow external configuration» → «Continue».",
     "waitingTitle": "Waiting for your phone…",
     "waitingText": "Follow the steps below. When your phone sends its location, a ✅ appears here: this page checks by itself.",
     "workingTitle": "It works!",

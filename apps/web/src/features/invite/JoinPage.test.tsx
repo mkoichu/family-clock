@@ -162,7 +162,7 @@ describe('JoinPage', () => {
     await screen.findByRole('link', { name: /Подключить/ });
     // OwnTracks iOS 26.2.3+ refuses owntracks:// links until this switch is on.
     expect(
-      screen.getByText(/iPhone:.*Settings.*Remote Control.*Allow external configuration.*Continue/),
+      screen.getByText(/iPhone:.*ⓘ.*Parameters.*Remote Control.*Allow external configuration.*Continue/),
     ).toBeInTheDocument();
     expect(screen.queryByText(/☰/)).toBeNull(); // no Android menu steps
     expect(screen.getByText(/«Process Configuration».*«Continue»/)).toBeInTheDocument();

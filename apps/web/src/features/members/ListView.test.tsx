@@ -38,6 +38,15 @@ describe('ListView', () => {
     expect(within(row('Аня')).getByText('🚗 В дороге ↓ Ю (Тель-Авив)')).toBeInTheDocument();
   });
 
+  it("a member's own place shows by its name", () => {
+    const gym = { id: 'g1', name: 'Спортзал', address: 'Herzl 1', lat: 32.1, lng: 34.9 };
+    renderWithFamily(<ListView />, {
+      members: [{ ...anya, places: [gym] }],
+      locations: { a: fresh(32.1, 34.9) },
+    });
+    expect(within(row('Аня')).getByText('📍 Спортзал')).toBeInTheDocument();
+  });
+
   it('the search box filters people by name, sharing or not', async () => {
     renderWithFamily(<ListView />, {
       members: [

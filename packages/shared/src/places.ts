@@ -1,9 +1,9 @@
 import { haversineMeters } from './geo';
-import type { LatLng, Place } from './types';
+import type { LatLng } from './types';
 
-/** The nearest special place within `radiusM` (the family-wide radius) of `p`, or null. */
-export function matchPlace(p: LatLng, places: Place[], radiusM: number): Place | null {
-  let best: Place | null = null;
+/** The nearest place within `radiusM` (the family-wide radius) of `p`, or null. */
+export function matchPlace<T extends LatLng>(p: LatLng, places: T[], radiusM: number): T | null {
+  let best: T | null = null;
   let bestDist = Infinity;
   for (const place of places) {
     const d = haversineMeters(p, place);

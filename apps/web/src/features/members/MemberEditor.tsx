@@ -12,7 +12,9 @@ import { useGeocoder } from '../map/geocoder';
 import { MEMBER_COLORS, memberColor } from './colors';
 import { AvatarCropper } from './AvatarCropper';
 
-type Field = 'name' | 'email' | 'phone' | 'home' | 'work' | 'form';
+type Field = 'name' | 'email' | 'phone' | 'home' | 'work' | 'places' | 'form';
+type OwnPlace = { id: string; name: string; address: string };
+const MAX_OWN_PLACES = 10;
 const FIELD_ERROR: Partial<Record<Field, string>> = {
   name: 'members.invalidName',
   email: 'members.invalidEmail',
@@ -29,6 +31,11 @@ export function MemberEditor({ member, onClose }: { member: Member; onClose(): v
   const [color, setColor] = useState(member.color);
   const [home, setHome] = useState(member.home?.address ?? '');
   const [work, setWork] = useState(member.work?.address ?? '');
+  const [own, setOwn] = useState<OwnPlace[]>(() =>
+    (member.places ?? []).map(({ id, name, address }) => ({ id, name, address })),
+  );
+  const [moreOpen, setMoreOpen] = useState(false);
+  const [source, setSource] = useState<File | null>(null); // the photo as chosen, to reframe it again
   const [errors, setErrors] = useState<Partial<Record<Field, string>>>({});
   const [saving, setSaving] = useState(false);
   const [inviting, setInviting] = useState(false);
@@ -42,16 +49,45 @@ export function MemberEditor({ member, onClose }: { member: Member; onClose(): v
     return geocode(trimmed);
   }
 
+  /** Reframe: the photo as first chosen while it is still in hand, else the saved (already cropped) one. */
+  async function reframe() {
+    if (source) return setCropping(source);
+    if (avatar) {
+      const blob = await (await fetch(avatar)).blob();
+      setCropping(new File([blob], 'avatar', { type: blob.type }));
+    }
+  }
+
+  const changeOwn = (id: string, patch: Partial<OwnPlace>) =>
+    setOwn((list) => list.map((p) => (p.id === id ? { ...p, ...patch } : p)));
+
   async function save(e: FormEvent) {
     e.preventDefault();
     setSaving(true);
     const errs: Partial<Record<Field, string>> = {};
-    const [homeAddr, workAddr] = await Promise.all([
+    const filled = own
+      .map((p) => ({ ...p, name: p.name.trim(), address: p.address.trim() }))
+      .filter((p) => p.name || p.address); // a row left empty is just dropped
+    if (filled.some((p) => !p.name || !p.address)) errs.places = 'members.placeIncomplete';
+    const [homeAddr, workAddr, ...ownAddrs] = await Promise.all([
       resolveAddress(home, member.home),
       resolveAddress(work, member.work),
+      ...filled.map((p) =>
+        p.name && p.address
+          ? resolveAddress(
+              p.address,
+              member.places?.find((k) => k.id === p.id),
+            )
+          : undefined,
+      ),
     ]);
     if (homeAddr === null) errs.home = 'members.addressNotFound';
     if (workAddr === null) errs.work = 'members.addressNotFound';
+    if (ownAddrs.includes(null)) errs.places = 'members.addressNotFound';
+    const places = filled.flatMap((p, i) => {
+      const a = ownAddrs[i];
+      return a ? [{ id: p.id, name: p.name, ...a }] : [];
+    });
     const parsed = memberEditSchema.safeParse({
       name,
       email,
@@ -60,6 +96,7 @@ export function MemberEditor({ member, onClose }: { member: Member; onClose(): v
       ...(color && { color }),
       ...(homeAddr && { home: homeAddr }),
       ...(workAddr && { work: workAddr }),
+      ...(places.length > 0 && { places }),
     });
     if (!parsed.success) {
       for (const issue of parsed.error.issues) {
@@ -68,6 +105,7 @@ export function MemberEditor({ member, onClose }: { member: Member; onClose(): v
       }
     }
     if (Object.keys(errs).length > 0 || !parsed.success) {
+      if (errs.phone || errs.email) setMoreOpen(true);
       setErrors(errs);
       setSaving(false);
       return;
@@ -141,11 +179,19 @@ export function MemberEditor({ member, onClose }: { member: Member; onClose(): v
                 className="visually-hidden"
                 onChange={(e) => {
                   const file = e.target.files?.[0];
-                  if (file) setCropping(file);
+                  if (file) {
+                    setSource(file);
+                    setCropping(file);
+                  }
                   e.target.value = ''; // choosing the same photo again still opens the cropper
                 }}
               />
             </label>
+            {avatar && (
+              <BigButton variant="secondary" icon="✂️" onClick={() => void reframe()}>
+                {t('members.reframe')}
+              </BigButton>
+            )}
           </div>
         )}
         {input('name', t('members.name'), name, setName)}
@@ -173,8 +219,55 @@ export function MemberEditor({ member, onClose }: { member: Member; onClose(): v
         </fieldset>
         {input('home', `🏠 ${t('members.home')}`, home, setHome, 'text', true)}
         {input('work', `💼 ${t('members.work')}`, work, setWork, 'text', true)}
-        {input('phone', t('members.phone'), phone, setPhone, 'tel')}
-        {input('email', t('members.email'), email, setEmail, 'email')}
+        {own.map((p) => (
+          <fieldset key={p.id} className="field own-place">
+            <legend>📍 {p.name || t('members.newPlace')}</legend>
+            <div className="field">
+              <label htmlFor={`pn-${p.id}`}>{t('places.name')}</label>
+              <input
+                id={`pn-${p.id}`}
+                value={p.name}
+                maxLength={40}
+                onChange={(e) => changeOwn(p.id, { name: e.target.value })}
+              />
+            </div>
+            <div className="field">
+              <label htmlFor={`pa-${p.id}`}>{t('members.address')}</label>
+              <input
+                id={`pa-${p.id}`}
+                value={p.address}
+                autoComplete="off"
+                onChange={(e) => changeOwn(p.id, { address: e.target.value })}
+              />
+              <AddressSuggestions text={p.address} onPick={(address) => changeOwn(p.id, { address })} />
+            </div>
+            <BigButton
+              variant="secondary"
+              icon="🗑️"
+              aria-label={t('members.removePlace', { name: p.name || t('members.newPlace') })}
+              onClick={() => setOwn((list) => list.filter((k) => k.id !== p.id))}
+            >
+              {t('members.removePlaceShort')}
+            </BigButton>
+          </fieldset>
+        ))}
+        {err('places')}
+        {own.length < MAX_OWN_PLACES && (
+          <BigButton
+            variant="secondary"
+            icon="➕"
+            onClick={() =>
+              setOwn((l) => [...l, { id: Math.random().toString(36).slice(2, 10), name: '', address: '' }])
+            }
+          >
+            {t('members.addPlace')}
+          </BigButton>
+        )}
+        <details className="more-fields" open={moreOpen} onToggle={(e) => setMoreOpen(e.currentTarget.open)}>
+          <summary>{t('members.contact')}</summary>
+          {input('phone', t('members.phone'), phone, setPhone, 'tel')}
+          {input('email', t('members.email'), email, setEmail, 'email')}
+        </details>
         {err('form')}
         <div className="button-row">
           <BigButton type="submit" icon="💾" disabled={saving}>
