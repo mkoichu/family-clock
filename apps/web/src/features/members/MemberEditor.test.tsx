@@ -168,7 +168,9 @@ describe('MemberEditor', () => {
       expect(update).toHaveBeenCalledWith(
         'a',
         expect.objectContaining({
-          places: [{ id: expect.any(String), name: 'Спортзал', address: 'Herzl 1', lat: 32, lng: 34 }],
+          places: [
+            { id: expect.any(String), name: 'Спортзал', icon: '📍', address: 'Herzl 1', lat: 32, lng: 34 },
+          ],
         }),
       );
       const labels = [...document.querySelectorAll('.field label')].map((l) => l.textContent ?? '');
@@ -180,7 +182,14 @@ describe('MemberEditor', () => {
       expect(screen.getByLabelText('Название')).toHaveValue('Спортзал');
       await userEvent.click(screen.getByRole('button', { name: /Сохранить/ }));
       expect(geocode).not.toHaveBeenCalled();
-      expect(update).toHaveBeenCalledWith('a', expect.objectContaining({ places: [gym] }));
+      expect(update).toHaveBeenCalledWith('a', expect.objectContaining({ places: [{ ...gym, icon: '📍' }] }));
+    });
+
+    it('each place has its own icon, picked from the same grid as shared places', async () => {
+      render(<MemberEditor member={{ ...anya, places: [gym] }} onClose={onClose} />);
+      await userEvent.click(screen.getByRole('radio', { name: '🏋️' }));
+      await userEvent.click(screen.getByRole('button', { name: /Сохранить/ }));
+      expect(update).toHaveBeenCalledWith('a', expect.objectContaining({ places: [{ ...gym, icon: '🏋️' }] }));
     });
 
     it('can be removed, and a row left empty is ignored', async () => {

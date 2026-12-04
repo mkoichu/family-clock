@@ -1040,7 +1040,7 @@
               <h3>Plan: stay under $3 a month</h3>
               <p>
                 Ordered by saving per effort. Every step keeps the clock working; the UX cost is stated on
-                each card. Nothing here is implemented yet.
+                each card. Status as of 4 Dec 2026.
               </p>
               <div class="grid" id="plan" style="margin-top: 12px"></div>
             </div>
@@ -2461,17 +2461,17 @@
       /* Scenarios overwrite only these inputs. */
       const SCEN = {
         now: {
-          n: 'As deployed today',
+          n: 'Before fixes (measured)',
           d: 'Measured rates scaled to 10 members.',
           v: { posts: 3900, storedPct: 52, readsPerPost: 2, nearby: 1, enrichDay: 7 },
         },
         server: {
-          n: 'Plan A: server fixes',
-          d: 'Steps 1–3: drop Nearby, cache auth, 30 s throttle.',
+          n: 'After fixes (deployed)',
+          d: 'Steps 1–3: drop Nearby, cache auth, still-phone throttle.',
           v: { posts: 3900, storedPct: 15, readsPerPost: 0.02, nearby: 0, enrichDay: 7 },
         },
         full: {
-          n: 'Plan B: + phone config',
+          n: 'Optional: + significant mode',
           d: 'Plan A plus OwnTracks significant-change mode.',
           v: { posts: 400, storedPct: 90, readsPerPost: 0.02, nearby: 0, enrichDay: 6 },
         },
@@ -2927,53 +2927,61 @@
       }
 
       /* ---------- savings plan ---------- */
+      /* [title, status, why, UX, how] — status as of 2026-12-04 */
       const PLAN = [
         [
           '1 · Drop Places Nearby + photo',
-          'Your call. Removes the most expensive Maps SKU ($32 per 1,000 after 5,000) and the photo SKU.',
-          'Member list shows “🏙️ City” instead of “📍 Café X, City” with a photo when someone is away from a saved place. Known places (home, work, school…) are unchanged.',
-          'Small: delete <code>fetchNearby</code> in <code>functions/src/enrich.ts</code>; keep <code>fetchArea</code>. Optionally remove the Places API from the server key.',
+          '✅ Deployed',
+          'Removed the most expensive Maps SKU ($32 per 1,000 after 5,000) and the photo SKU. Daily quota for both set to 0 as a backstop.',
+          'Away from saved places the list shows “🏙️ City” instead of “📍 Café X, City” + photo. Old place names fade out within 24 h. Home, work and saved places are unchanged.',
+          '<code>fetchNearby</code> deleted in <code>functions/src/enrich.ts</code>; Geocoding (city) kept.',
         ],
         [
           '2 · Cache auth in the owntracks function',
-          'Every post now costs 2 Firestore reads (token hash + status) before anything else. Keep them in instance memory for 60 s.',
-          'None visible. A revoked or paused member can still post for up to 60 s.',
-          'Small: a <code>Map</code> with expiry around <code>getTokenHash</code> / <code>getStatus</code>. Reads per post drop from 2 to ≈0.02.',
+          '✅ Deployed',
+          'A verified, active member+token skips the 2 Firestore reads for 60 s. Reads per post drop from 2 to ≈0.',
+          'None. Only successes are cached, so a new invitee or a re-sent invite works at once; a revoke takes effect within 60 s and the trigger then deletes anything that slipped in.',
+          '<code>authCache</code> in <code>functions/src/owntracks.ts</code>, 4 tests.',
         ],
         [
-          '3 · Store at most one fix per 30 s',
-          'Raise <code>MIN_INTERVAL_S</code> from 5 to 30. Fewer RTDB writes means fewer trigger runs, member reads and viewer downloads.',
-          'Hands and map dots move at most every 30 s per person. Invisible on a clock.',
-          'One constant in <code>functions/src/owntracks.ts</code> plus its test.',
+          '3 · Smarter throttle (instead of a flat 30 s)',
+          '✅ Deployed',
+          'A phone that moved under 50 m is stored at most every 30 s; a moving phone is still stored on every fix ≥ 5 s apart. Fewer writes, trigger runs and downloads while people sit still.',
+          'None: on the road positions update exactly as before; a shown position is never more than 50 m or 30 s behind the latest fix. A flat 30 s rule was rejected: it could drop the arrival fix.',
+          '<code>STILL_INTERVAL_S</code> / <code>MIN_MOVE_M</code> in <code>owntracks.ts</code>, 3 tests.',
         ],
         [
-          '4 · OwnTracks: significant-change mode',
-          'Phones post ≈2.7 times a minute today (measured). Significant mode (<code>monitoring: 1</code>) posts on ~500 m moves or visits, so ~10× fewer calls.',
-          'While driving, positions refresh every few minutes instead of every few seconds. Better phone battery. Each phone needs the new config link.',
-          'One field in <code>buildOwnTracksConfig</code>, re-send invites. Verify on a real iPhone and Android first.',
+          '4 · OwnTracks significant-change mode',
+          '⏭️ Not done (on purpose)',
+          'After steps 1–3 the projection is already ≈$0, so the extra saving is small.',
+          'It would make positions update every few minutes / ~500 m while driving: worse realtime for the grandparents, and all 10 phones would need a new config link.',
+          'Revisit only if function calls approach 2M/month (see Measured).',
         ],
         [
-          '5 · Hard caps on Google APIs',
-          'Set per-day quotas in Cloud console for Geocoding, Maps JS, Places and Autocomplete (e.g. 500/day). Google stops serving past the quota, so it can never bill a surprise.',
-          'If a cap is hit, the city line or map stays blank until midnight Pacific time.',
-          'Console only, 5 minutes. No code.',
+          '5 · Daily caps on Google APIs',
+          '✅ Set',
+          'Per-day quotas: Geocoding 300, Maps JS loads 300, Autocomplete 300, Text Search 100, Place Details 100, Nearby 0, Photos 0. Each cap is under 1/30 of its free monthly tier, so Maps can never bill.',
+          'If a cap is ever hit, the city line or map stays empty until midnight Pacific time. Clock hands and places keep working (they use coordinates).',
+          'Done via the Service Usage API. Change in Cloud console → APIs & Services → Quotas.',
         ],
         [
-          '6 · Budget alerts at $1, $2, $3',
-          'Cloud Billing budget with email alerts. Alerts warn; they do not stop spending.',
-          'None.',
-          'Console only. Optional: also log a monthly bill below.',
+          '6 · Budget alerts ≈ $1 / $2 / $3',
+          '✅ Set',
+          'Cloud Billing budget “Family Clock ~$3/month”: ₪11 (account currency), email at 34% / 67% / 100% of actual spend and at 100% forecast.',
+          'None. Alerts warn; they do not stop spending — the caps in step 5 do.',
+          'Emails go to the billing account admins.',
         ],
         [
           'Optional · Free reverse geocoding',
-          'Swap Google Geocoding for OpenStreetMap Nominatim (free, 1 request/s, needs a User-Agent and attribution).',
-          'City names come from OSM; quality is good for cities. Only worth it if Geocoding ever passes its 10k free calls.',
-          'Medium. Not needed at the projected volume.',
+          '💤 Not needed',
+          'OpenStreetMap Nominatim instead of Google Geocoding.',
+          'Only worth it if Geocoding ever passes its 10k free calls a month.',
+          'Medium.',
         ],
       ];
       $('#plan').innerHTML = PLAN.map(
-        ([t, why, ux, eff]) =>
-          `<div class="card" style="--c:var(--gold);cursor:default"><h3 style="font-size:21px">${t}</h3><p>${why}</p><p style="margin-top:8px"><b style="color:var(--txt)">UX:</b> ${ux}</p><p style="margin-top:6px"><b style="color:var(--txt)">Effort:</b> ${eff}</p></div>`,
+        ([t, st, why, ux, eff]) =>
+          `<div class="card" style="--c:var(--gold);cursor:default"><span class="ver">${st}</span><h3 style="font-size:21px;margin-top:18px">${t}</h3><p>${why}</p><p style="margin-top:8px"><b style="color:var(--txt)">UX:</b> ${ux}</p><p style="margin-top:6px"><b style="color:var(--txt)">How:</b> ${eff}</p></div>`,
       ).join('');
 
       function drawCosts() {

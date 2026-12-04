@@ -10,34 +10,8 @@ import { AddressSuggestions } from '../map/AddressSuggestions';
 import { useGeocoder } from '../map/geocoder';
 import { MapView } from '../map/MapView';
 import { resizeAvatar } from '../members/resizeAvatar';
-import { EmojiSearch } from './EmojiSearch';
+import { IconPicker, PLACE_ICONS } from './IconPicker';
 
-export const PLACE_ICONS = [
-  '❤️',
-  '🏠',
-  '🏫',
-  '🏥',
-  '🛒',
-  '☕',
-  '🍽️',
-  '🏖️',
-  '🌳',
-  '⛪',
-  '🕍',
-  '🏋️',
-  '🎭',
-  '🎬',
-  '📚',
-  '🏊',
-  '⚽',
-  '🚉',
-  '✈️',
-  '🏢',
-  '🏦',
-  '💊',
-  '🐾',
-  '🎵',
-];
 export function PlaceEditor({ place, onClose }: { place?: Place; onClose(): void }) {
   const { t } = useTranslation();
   const geocode = useGeocoder();
@@ -82,24 +56,7 @@ export function PlaceEditor({ place, onClose }: { place?: Place; onClose(): void
           <label htmlFor="place-name">{t('places.name')}</label>
           <input id="place-name" value={name} onChange={(e) => setName(e.target.value)} />
         </div>
-        <fieldset className="field icon-grid">
-          <legend>{t('places.icon')}</legend>
-          {(PLACE_ICONS.includes(icon) ? PLACE_ICONS : [icon, ...PLACE_ICONS]).map((i) => (
-            <label key={i} className={i === icon ? 'icon-choice selected' : 'icon-choice'}>
-              <input
-                type="radio"
-                name="icon"
-                value={i}
-                aria-label={i}
-                checked={i === icon}
-                onChange={() => setIcon(i)}
-                className="visually-hidden"
-              />
-              <span aria-hidden="true">{i}</span>
-            </label>
-          ))}
-          <EmojiSearch onPick={setIcon} />
-        </fieldset>
+        <IconPicker value={icon} onChange={setIcon} name="icon" />
         <div className="field">
           <label htmlFor="place-address">
             {t('places.location')} — {t('members.address')}

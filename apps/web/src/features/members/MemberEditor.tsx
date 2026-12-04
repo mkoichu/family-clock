@@ -10,10 +10,12 @@ import { InviteDialog } from '../invite/InviteDialog';
 import { AddressSuggestions } from '../map/AddressSuggestions';
 import { useGeocoder } from '../map/geocoder';
 import { MEMBER_COLORS, memberColor } from './colors';
+import { IconPicker } from '../places/IconPicker';
 import { AvatarCropper } from './AvatarCropper';
 
 type Field = 'name' | 'email' | 'phone' | 'home' | 'work' | 'places' | 'form';
-type OwnPlace = { id: string; name: string; address: string };
+const DEFAULT_ICON = '📍';
+type OwnPlace = { id: string; name: string; address: string; icon: string };
 const FIELD_ERROR: Partial<Record<Field, string>> = {
   name: 'members.invalidName',
   email: 'members.invalidEmail',
@@ -31,7 +33,12 @@ export function MemberEditor({ member, onClose }: { member: Member; onClose(): v
   const [home, setHome] = useState(member.home?.address ?? '');
   const [work, setWork] = useState(member.work?.address ?? '');
   const [own, setOwn] = useState<OwnPlace[]>(() =>
-    (member.places ?? []).map(({ id, name, address }) => ({ id, name, address })),
+    (member.places ?? []).map(({ id, name, address, icon }) => ({
+      id,
+      name,
+      address,
+      icon: icon ?? DEFAULT_ICON,
+    })),
   );
   const [moreOpen, setMoreOpen] = useState(false);
   const [source, setSource] = useState<File | null>(null); // the photo as chosen, to reframe it again
@@ -89,7 +96,7 @@ export function MemberEditor({ member, onClose }: { member: Member; onClose(): v
     if (ownAddrs.includes(null)) errs.places = 'members.addressNotFound';
     const places = filled.flatMap((p, i) => {
       const a = ownAddrs[i];
-      return a ? [{ id: p.id, name: p.name, ...a }] : [];
+      return a ? [{ id: p.id, name: p.name, icon: p.icon, ...a }] : [];
     });
     const parsed = memberEditSchema.safeParse({
       name,
@@ -224,7 +231,9 @@ export function MemberEditor({ member, onClose }: { member: Member; onClose(): v
         {input('work', `💼 ${t('members.work')}`, work, setWork, 'text', true)}
         {own.map((p) => (
           <fieldset key={p.id} className="field own-place">
-            <legend>📍 {p.name || t('members.newPlace')}</legend>
+            <legend>
+              {p.icon} {p.name || t('members.newPlace')}
+            </legend>
             <div className="field">
               <label htmlFor={`pn-${p.id}`}>{t('places.name')}</label>
               <input
@@ -234,6 +243,7 @@ export function MemberEditor({ member, onClose }: { member: Member; onClose(): v
                 onChange={(e) => changeOwn(p.id, { name: e.target.value })}
               />
             </div>
+            <IconPicker value={p.icon} onChange={(icon) => changeOwn(p.id, { icon })} name={`icon-${p.id}`} />
             <div className="field">
               <label htmlFor={`pa-${p.id}`}>{t('members.address')}</label>
               <input
@@ -260,7 +270,10 @@ export function MemberEditor({ member, onClose }: { member: Member; onClose(): v
             variant="secondary"
             icon="➕"
             onClick={() =>
-              setOwn((l) => [...l, { id: Math.random().toString(36).slice(2, 10), name: '', address: '' }])
+              setOwn((l) => [
+                ...l,
+                { id: Math.random().toString(36).slice(2, 10), name: '', address: '', icon: DEFAULT_ICON },
+              ])
             }
           >
             {t('members.addPlace')}

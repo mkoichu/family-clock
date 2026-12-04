@@ -45,6 +45,14 @@ describe('placeLine', () => {
     expect(placeLine(entry({ lastSlot: { kind: 'place', placeId: 'b' } }), [beach], t).text).toBe('🏖️ Beach');
   });
 
+  it('an own place shows its chosen icon', () => {
+    const m = {
+      ...entry({}).member,
+      places: [{ id: 'g', name: 'Gym', icon: '🏋️', address: 'x', lat: 1, lng: 1 }],
+    };
+    expect(placeLine(entry({ member: m, lastSlot: { kind: 'own', id: 'g' } }), [], t).text).toBe('🏋️ Gym');
+  });
+
   it('a removed place or own place falls back to the looked-up place, then city, then somewhere', () => {
     const info = { lat: 32, lng: 34.8, at: 1, city: 'Хайфа' };
     const withInfo = (extra: object) => ({ ...member, placeInfo: { ...info, ...extra } });

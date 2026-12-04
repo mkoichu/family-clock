@@ -79,7 +79,7 @@ function assign(entries: FamilyEntry[], places: Place[], t: TFunction, mode: Clo
     if (s?.kind === 'home' || s?.kind === 'work') return s.kind;
     if (s?.kind === 'own') {
       const own = e.member.places?.find((p) => p.id === s.id);
-      if (own) return add(slot(`own:${e.member.id}:${own.id}`, '📍', own.name));
+      if (own) return add(slot(`own:${e.member.id}:${own.id}`, own.icon ?? '📍', own.name));
     }
     if (s?.kind === 'place' && places.some((p) => p.id === s.placeId)) return `place:${s.placeId}`;
     const code = e.member.placeInfo?.countryCode;

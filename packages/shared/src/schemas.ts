@@ -31,6 +31,7 @@ export const emailSchema = z.string().trim().toLowerCase().pipe(z.email());
 export const memberPlaceSchema = z.object({
   id: z.string().min(1).max(40),
   name: z.string().trim().min(1).max(40),
+  icon: z.string().min(1).max(16).optional(),
   address: z.string().trim().min(1).max(200),
   lat,
   lng,

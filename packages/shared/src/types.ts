@@ -34,6 +34,7 @@ export interface PlaceInfo extends LatLng {
 export interface MemberPlace extends Address {
   id: string;
   name: string;
+  icon?: string; // an emoji; 📍 when unset
 }
 
 export interface Member {
