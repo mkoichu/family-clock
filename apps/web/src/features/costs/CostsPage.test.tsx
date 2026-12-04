@@ -77,10 +77,8 @@ describe('CostsPage', () => {
 
     await userEvent.click(screen.getByRole('tab', { name: 'Лимиты' }));
     const limits = screen.getByRole('tabpanel', { name: 'Лимиты' });
-    expect(within(limits).getByText('Google Maps · Nearby places (Places)').closest('li')).toHaveTextContent(
-      '240%',
-    ); // over the free 5,000
-    expect(within(limits).getByText('Firestore · Document reads').closest('li')).toHaveTextContent('120%'); // 60k of 50k a day
+    expect(within(limits).getByText('Nearby places (Places)').closest('li')).toHaveTextContent('240%'); // over the free 5,000
+    expect(within(limits).getByText('Document reads').closest('li')).toHaveTextContent('120%'); // 60k of 50k a day
   });
 
   it('says plainly when everything is inside the free allowance', async () => {
