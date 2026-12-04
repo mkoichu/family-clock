@@ -57,11 +57,20 @@ describe('MapPage', () => {
     expect(button).toHaveAttribute('title', 'Показать всех');
   });
 
-  it('"Show everyone" with nobody fresh shows a message and no circle', async () => {
-    renderWithFamily(<MapPage />, { members: [anya], locations: { a: fresh(32, 34.8, 90) } });
+  it('"Show everyone" with nobody on the map shows a message and no circle', async () => {
+    renderWithFamily(<MapPage />, { members: [anya], locations: {} });
     await userEvent.click(screen.getByRole('button', { name: /Показать всех/ }));
     expect(screen.getByText('Сейчас никого не видно на карте')).toBeInTheDocument();
     expect(lastProps!.circle).toBeNull();
+  });
+
+  it('the circle also holds a member whose last fix is old: their faded marker is on the map', async () => {
+    renderWithFamily(<MapPage />, {
+      members: [anya, boris],
+      locations: { a: fresh(32, 34.8), b: fresh(32.1, 34.8, 90) },
+    });
+    await userEvent.click(screen.getByRole('button', { name: /Показать всех/ }));
+    expect(lastProps!.circle!.radiusM).toBeGreaterThan(5000);
   });
 
   it('"Show everyone" with one member centers on them without a circle', async () => {

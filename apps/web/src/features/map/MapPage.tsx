@@ -25,7 +25,7 @@ export function MapPage() {
   const results = q ? located.filter((e) => e.member.name.toLocaleLowerCase().includes(q)) : [];
 
   const everyone = useMemo(() => {
-    const c = smallestEnclosingCircle(located.filter((e) => !e.stale).map((e) => e.location!));
+    const c = smallestEnclosingCircle(located.map((e) => e.location!));
     return c && c.radiusM > 0 ? c : null;
   }, [located]);
   const circle = showAll ? everyone : null;
@@ -37,7 +37,7 @@ export function MapPage() {
       setFitTo(null);
       return;
     }
-    const fresh = located.filter((e) => !e.stale);
+    const fresh = located; // everyone drawn on the map, a stale marker too
     setMessage(fresh.length === 0 ? t('map.nobodyToShow') : null);
     if (fresh.length === 1) setFocus(toLatLng(fresh[0]!.location!));
     setShowAll(fresh.length > 1);

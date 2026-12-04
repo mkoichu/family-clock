@@ -1,21 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import {
-  MARKER_CLEARANCE_PX,
-  MARKER_HEIGHT_PX,
-  MARKER_WIDTH_PX,
-  markerPadding,
-  markerRing,
-  metersPerPixel,
-  ringPadding,
-} from './markerRing';
+import { MARKER_HEIGHT_PX, MARKER_WIDTH_PX, markerPadding, markerRing, metersPerPixel } from './markerRing';
 
-describe('camera padding', () => {
-  it('leaves room above a point for the avatar and tag, and frames the ring on every side', () => {
-    expect(markerPadding().top).toBeGreaterThanOrEqual(MARKER_HEIGHT_PX);
-    const p = ringPadding(0);
-    expect(p.left).toBe(MARKER_CLEARANCE_PX);
-    expect(p.top).toBe(MARKER_CLEARANCE_PX + MARKER_HEIGHT_PX / 2); // the ring is moved up by half a marker
-    expect(p.bottom).toBe(MARKER_CLEARANCE_PX - MARKER_HEIGHT_PX / 2);
+describe('markerPadding', () => {
+  it('leaves room above a point for the avatar and tag, and half a tag to each side', () => {
+    const p = markerPadding(0);
+    expect(p.top).toBe(MARKER_HEIGHT_PX);
+    expect(p.left).toBe(MARKER_WIDTH_PX / 2);
   });
 });
 
@@ -27,34 +17,47 @@ describe('metersPerPixel', () => {
   });
 });
 
-describe('markerRing: the "everyone" circle must hold whole avatars, not just their map points', () => {
+describe('markerRing: the "everyone" circle must hold whole avatars and name tags, not just their points', () => {
   const zoom = 12;
-  const center = { lat: 0, lng: 0 }; // equator: 1° ≈ 111,320 m both ways, so the check can be flat
-  const mpp = metersPerPixel(0, zoom);
-  const R = 3000; // m, the smallest circle through the people's points
-  const ring = markerRing(center, R, zoom);
-  const toPx = (lat: number, lng: number) => [(lng * 111_320) / mpp, (lat * 111_320) / mpp] as const;
+  const mpp = metersPerPixel(0, zoom); // equator: 1° ≈ 111,320 m both ways, so checks can be flat
+  const px = (v: number) => (v * 111_320) / mpp;
+  const pins = [
+    { point: { lat: 0, lng: 0 }, w: 52, h: 74 },
+    { point: { lat: 0.03, lng: 0.05 }, w: 150, h: 84 }, // a long name makes the tag wider than the picture
+    { point: { lat: -0.02, lng: 0.01 }, w: 52, h: 74 },
+  ];
 
-  it('every corner of every marker (width × height, standing above its point) is inside the ring', () => {
-    const [cx, cy] = toPx(ring.center.lat, ring.center.lng);
-    const rPx = ring.radiusM / mpp;
-    for (let deg = 0; deg < 360; deg += 15) {
-      const px = (R / mpp) * Math.sin((deg * Math.PI) / 180); // a person on the smallest circle
-      const py = (R / mpp) * Math.cos((deg * Math.PI) / 180);
+  it('every corner of every marker is inside the ring', () => {
+    const ring = markerRing(pins, zoom)!;
+    for (const { point, w, h } of pins)
       for (const [dx, dy] of [
-        [-MARKER_WIDTH_PX / 2, 0],
-        [MARKER_WIDTH_PX / 2, 0],
-        [-MARKER_WIDTH_PX / 2, MARKER_HEIGHT_PX], // map y points north, markers rise above the point
-        [MARKER_WIDTH_PX / 2, MARKER_HEIGHT_PX],
+        [-w / 2, 0],
+        [w / 2, 0],
+        [-w / 2, h], // markers rise above their point (north)
+        [w / 2, h],
       ] as const)
-        expect(Math.hypot(px + dx - cx, py + dy - cy)).toBeLessThanOrEqual(rPx + 1e-6);
-    }
+        expect(
+          Math.hypot(px(point.lng - ring.center.lng) + dx, px(point.lat - ring.center.lat) + dy),
+        ).toBeLessThanOrEqual(ring.radiusM / mpp + 1e-6);
   });
 
-  it('keeps the clearance in pixels at any zoom, so a closer look never cuts a picture off', () => {
-    for (const z of [8, 12, 16]) {
-      const r = markerRing(center, 500, z);
-      expect(r.radiusM - 500).toBeCloseTo(MARKER_CLEARANCE_PX * metersPerPixel(0, z), 6);
-    }
+  it('is bigger than the circle through the bare points, so a name tag is not cut off', () => {
+    const wide = markerRing(pins, zoom)!;
+    const bare = markerRing(
+      pins.map((p) => ({ ...p, w: 0, h: 0 })),
+      zoom,
+      0,
+    )!;
+    expect(wide.radiusM).toBeGreaterThan(bare.radiusM);
+  });
+
+  it('keeps the margin in pixels at any zoom, so a closer look never cuts a picture off', () => {
+    const one = [{ point: { lat: 0, lng: 0 }, w: 100, h: 0 }];
+    for (const z of [8, 12, 16])
+      expect(markerRing(one, z, 10)!.radiusM / metersPerPixel(0, z)).toBeCloseTo(50 + 10, 0);
+  });
+
+  it('is null when nobody is on the map', () => {
+    expect(markerRing([], zoom)).toBeNull();
   });
 });

@@ -3,7 +3,7 @@ import { DEFAULT_PLACE_RADIUS_M, type LatLng } from '@family-clock/shared';
 import { AdvancedMarker, Map, useMap } from '@vis.gl/react-google-maps';
 import { useEffect, useRef } from 'react';
 import { Avatar } from '../../ui/Avatar';
-import { markerPadding, markerRing, ringPadding } from './markerRing';
+import { markerPadding, markerRing, MARKER_HEIGHT_PX, MARKER_WIDTH_PX } from './markerRing';
 import type { MapViewProps } from './MapView';
 
 const DEFAULT_CENTER = { lat: 32.0809, lng: 34.7806 };
@@ -21,18 +21,7 @@ function boundsOf(center: LatLng, radiusM: number) {
 }
 
 /** A google.maps.Circle bound to the map's lifetime (removed on unmount, updated in place). */
-function MapCircle({
-  center,
-  radiusM,
-  faint,
-  aroundMarkers,
-}: {
-  center: LatLng;
-  radiusM: number;
-  faint?: boolean;
-  /** Draw it as the ring that holds whole avatar markers (the "everyone" circle), at any zoom. */
-  aroundMarkers?: boolean;
-}) {
+function MapCircle({ center, radiusM, faint }: { center: LatLng; radiusM: number; faint?: boolean }) {
   const map = useMap();
   const circle = useRef<google.maps.Circle | null>(null);
   useEffect(() => {
@@ -40,32 +29,101 @@ function MapCircle({
     const c = new google.maps.Circle({
       map,
       clickable: false,
-      strokeColor: faint ? '#8a6d12' : '#c9a227',
-      strokeWeight: faint ? 1 : 3,
-      fillColor: faint ? '#c9a227' : '#1b2a4a',
-      fillOpacity: faint ? 0.08 : 0.1,
+      strokeColor: '#8a6d12',
+      strokeWeight: 1,
+      fillColor: '#c9a227',
+      fillOpacity: 0.08,
     });
     circle.current = c;
     return () => c.setMap(null);
   }, [map, faint]);
   useEffect(() => {
-    if (!map) return;
-    // The ring around avatar markers keeps a margin in pixels, so it is redrawn when the zoom changes.
-    const draw = () => {
-      const shown = aroundMarkers ? markerRing(center, radiusM, map.getZoom() ?? 15) : { center, radiusM };
-      circle.current?.setCenter(shown.center);
-      circle.current?.setRadius(shown.radiusM);
-    };
-    draw();
-    if (!aroundMarkers) return;
-    const l = map.addListener('zoom_changed', draw);
-    return () => l.remove();
-  }, [center, radiusM, map, aroundMarkers]);
+    circle.current?.setCenter(center);
+    circle.current?.setRadius(radiusM);
+  }, [center, radiusM, map]);
   return null;
 }
 
-/** Moves the camera when focus or the "everyone" circle changes, and fits everyone once at start. */
-function Camera({ focus, fitTo, entries }: Pick<MapViewProps, 'focus' | 'fitTo' | 'entries'>) {
+/** The size on screen of a member's picture and name tag, as drawn (a long name makes it wide). */
+function pinsOf(map: google.maps.Map, entries: MapViewProps['entries']) {
+  return entries.flatMap(({ member, location }) => {
+    if (!location) return [];
+    const el = map.getDiv().querySelector<HTMLElement>(`[data-pin="${CSS.escape(member.id)}"]`);
+    // a few pixels for the gold ring and shadow around a picture
+    return [
+      {
+        point: location,
+        w: (el?.offsetWidth ?? MARKER_WIDTH_PX) + 8,
+        h: (el?.offsetHeight ?? MARKER_HEIGHT_PX) + 8,
+      },
+    ];
+  });
+}
+
+function boundsOfRing(r: { center: LatLng; radiusM: number }) {
+  return boundsOf(r.center, r.radiusM);
+}
+
+/** The "everyone" ring around whole markers; redrawn on zoom (marker size is fixed in pixels). With
+ *  `fit`, also frames it: a few passes, as the ring changes size with the zoom it is framed at. */
+function EveryoneRing({ entries, fit }: { entries: MapViewProps['entries']; fit: unknown }) {
+  const map = useMap();
+  const circle = useRef<google.maps.Circle | null>(null);
+  const ringNow = () => (map ? markerRing(pinsOf(map, entries), map.getZoom() ?? 15) : null);
+  useEffect(() => {
+    if (!map) return;
+    const c = new google.maps.Circle({
+      map,
+      clickable: false,
+      strokeColor: '#c9a227',
+      strokeWeight: 3,
+      fillColor: '#1b2a4a',
+      fillOpacity: 0.1,
+    });
+    circle.current = c;
+    return () => c.setMap(null);
+  }, [map]);
+  useEffect(() => {
+    if (!map) return;
+    const draw = () => {
+      const r = ringNow();
+      if (!r) return;
+      circle.current?.setCenter(r.center);
+      circle.current?.setRadius(r.radiusM);
+    };
+    draw();
+    const l = map.addListener('zoom_changed', draw);
+    return () => l.remove();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [map, entries]);
+  useEffect(() => {
+    if (!map || !fit) return;
+    let passes = 0;
+    const frame = () => {
+      const r = ringNow();
+      if (r) map.fitBounds(boundsOfRing(r), 16);
+    };
+    frame();
+    const l = map.addListener('idle', () => {
+      const r = ringNow();
+      const view = map.getBounds();
+      const b = r && boundsOfRing(r);
+      const inside =
+        view &&
+        b &&
+        view.contains({ lat: b.north, lng: b.east }) &&
+        view.contains({ lat: b.south, lng: b.west });
+      if (inside || ++passes > 3) l.remove();
+      else frame();
+    });
+    return () => l.remove();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [map, fit]);
+  return null;
+}
+
+/** Moves the camera when focus changes, and fits everyone once at start. */
+function Camera({ focus, entries }: Pick<MapViewProps, 'focus' | 'entries'>) {
   const map = useMap();
   const fitted = useRef(false);
   useEffect(() => {
@@ -81,9 +139,6 @@ function Camera({ focus, fitTo, entries }: Pick<MapViewProps, 'focus' | 'fitTo' 
     map.panTo(focus);
     map.setZoom(Math.max(map.getZoom() ?? 15, 15));
   }, [map, focus]);
-  useEffect(() => {
-    if (map && fitTo) map.fitBounds(boundsOf(fitTo.center, fitTo.radiusM), ringPadding());
-  }, [map, fitTo]);
   return null;
 }
 
@@ -133,7 +188,10 @@ export function GoogleMapView({
                 zIndex={10}
                 onClick={() => onSelectMember(member.id)}
               >
-                <span className={`member-pin ${place ? 'at-place' : ''} ${stale ? 'stale' : ''}`}>
+                <span
+                  data-pin={member.id}
+                  className={`member-pin ${place ? 'at-place' : ''} ${stale ? 'stale' : ''}`}
+                >
                   <Avatar src={member.avatar} name={member.name} size={52} color={memberColor(member)} />
                   <span className="pin-label">
                     {place && `${place.icon} `}
@@ -143,8 +201,8 @@ export function GoogleMapView({
               </AdvancedMarker>
             ),
         )}
-        {circle && <MapCircle center={circle.center} radiusM={circle.radiusM} aroundMarkers />}
-        <Camera focus={focus} fitTo={fitTo} entries={entries} />
+        {circle && <EveryoneRing entries={entries} fit={fitTo} />}
+        <Camera focus={focus} entries={entries} />
       </Map>
     </div>
   );

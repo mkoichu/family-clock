@@ -1,10 +1,10 @@
-import type { LatLng } from '@family-clock/shared';
+import { smallestEnclosingCircle, type LatLng } from '@family-clock/shared';
 
-/** An avatar marker stands ABOVE its map point: picture and name tag, about this big on screen. */
-export const MARKER_WIDTH_PX = 52;
-export const MARKER_HEIGHT_PX = 74;
-/** Room between each marker's far corner and the ring: half the marker's diagonal (≈45), rounded up. */
-export const MARKER_CLEARANCE_PX = 48;
+/** A marker stands ABOVE its map point, centred on it. Used when its real size can't be measured. */
+export const MARKER_WIDTH_PX = 130; // a name tag is as wide as the name, so this is the generous case
+export const MARKER_HEIGHT_PX = 90;
+/** Space left between the ring and the farthest marker corner. */
+export const RING_MARGIN_PX = 10;
 
 const METERS_PER_DEGREE = 111_320;
 
@@ -12,17 +12,28 @@ const METERS_PER_DEGREE = 111_320;
 export const metersPerPixel = (lat: number, zoom: number) =>
   (156_543.03392 * Math.cos((lat * Math.PI) / 180)) / 2 ** zoom;
 
+/** A marker on the map: its point, and the size on screen of the picture plus name tag above it. */
+export type Pin = { point: LatLng; w: number; h: number };
+
 /**
- * The "everyone" circle as drawn: the smallest circle through the people's points, moved up by half a
- * marker and widened by the clearance, so every whole marker is inside at any zoom (the size of a
- * picture is fixed in pixels, so the margin is too).
+ * The "everyone" circle as drawn: the smallest circle holding every corner of every whole marker
+ * (picture and name tag), not just the points they stand on. Markers keep their pixel size at any
+ * zoom, so the ring is worked out for the current zoom and redrawn when it changes.
  */
-export function markerRing(center: LatLng, radiusM: number, zoom: number) {
-  const mpp = metersPerPixel(center.lat, zoom);
-  return {
-    center: { lat: center.lat + (MARKER_HEIGHT_PX / 2) * (mpp / METERS_PER_DEGREE), lng: center.lng },
-    radiusM: radiusM + MARKER_CLEARANCE_PX * mpp,
-  };
+export function markerRing(pins: Pin[], zoom: number, margin = RING_MARGIN_PX) {
+  const corners = pins.flatMap(({ point, w, h }) => {
+    const mpp = metersPerPixel(point.lat, zoom);
+    const dLat = (h * mpp) / METERS_PER_DEGREE;
+    const dLng = (w / 2) * (mpp / (METERS_PER_DEGREE * Math.cos((point.lat * Math.PI) / 180)));
+    return [
+      { lat: point.lat, lng: point.lng - dLng },
+      { lat: point.lat, lng: point.lng + dLng },
+      { lat: point.lat + dLat, lng: point.lng - dLng },
+      { lat: point.lat + dLat, lng: point.lng + dLng },
+    ];
+  });
+  const c = smallestEnclosingCircle(corners);
+  return c && { center: c.center, radiusM: c.radiusM + margin * metersPerPixel(c.center.lat, zoom) };
 }
 
 /** Camera padding that keeps whole markers (standing above their points) in view. */
@@ -31,12 +42,4 @@ export const markerPadding = (extra = 16) => ({
   bottom: extra,
   left: MARKER_WIDTH_PX / 2 + extra,
   right: MARKER_WIDTH_PX / 2 + extra,
-});
-
-/** Camera padding that frames that ring: it reaches this far past the smallest circle on each side. */
-export const ringPadding = (extra = 16) => ({
-  top: MARKER_CLEARANCE_PX + MARKER_HEIGHT_PX / 2 + extra,
-  bottom: MARKER_CLEARANCE_PX - MARKER_HEIGHT_PX / 2 + extra,
-  left: MARKER_CLEARANCE_PX + extra,
-  right: MARKER_CLEARANCE_PX + extra,
 });
