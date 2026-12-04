@@ -152,7 +152,7 @@ describe('JoinPage', () => {
     expect(screen.getByText(/Remote Control/)).toBeInTheDocument();
   });
 
-  it('iPhone: no Android-only setting step', async () => {
+  it('iPhone: switch on "Allow external configuration" first, then Continue, then location "Always"', async () => {
     vi.stubGlobal('navigator', {
       ...navigator,
       userAgent: 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X)',
@@ -160,6 +160,14 @@ describe('JoinPage', () => {
     respond.mockResolvedValue({ name: 'Аня', status: 'active' });
     renderJoin();
     await screen.findByRole('link', { name: /Подключить/ });
-    expect(screen.queryByText(/Allow external configuration/)).toBeNull();
+    // OwnTracks iOS 26.2.3+ refuses owntracks:// links until this switch is on.
+    expect(
+      screen.getByText(/iPhone:.*Settings.*Remote Control.*Allow external configuration.*Continue/),
+    ).toBeInTheDocument();
+    expect(screen.queryByText(/☰/)).toBeNull(); // no Android menu steps
+    expect(screen.getByText(/«Process Configuration».*«Continue»/)).toBeInTheDocument();
+    expect(
+      screen.getByText(/Настройки → OwnTracks → Геопозиция → «Всегда».*«Точная геопозиция»/),
+    ).toBeInTheDocument();
   });
 });

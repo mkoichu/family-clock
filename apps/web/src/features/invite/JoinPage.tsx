@@ -224,12 +224,12 @@ function ActiveSteps({
                 )}
               </div>
             </li>
-            {os !== 'ios' && (
-              // OwnTracks for Android (2.6+) refuses owntracks:// configuration links until this is on.
-              <li>
-                <strong>{t('join.stepAndroidSetup')}</strong>
-              </li>
-            )}
+            {/* OwnTracks (Android 2.6+, iOS 26.2.3+) refuses owntracks:// configuration links until this is on. */}
+            <li>
+              {os !== 'android' && <strong>{t('join.stepIosSetup')}</strong>}
+              {os === 'other' && <br />}
+              {os !== 'ios' && <strong>{t('join.stepAndroidSetup')}</strong>}
+            </li>
             <li>
               <strong>{t('join.step2')}</strong>
               <div className="button-row">
@@ -237,11 +237,11 @@ function ActiveSteps({
                   <span aria-hidden="true">🔗</span> {t('join.step2Button')}
                 </a>
               </div>
-              <p className="hint">{t('join.step2Hint')}</p>
+              <p className="hint">{t(os === 'ios' ? 'join.step2HintIos' : 'join.step2Hint')}</p>
             </li>
             <li>
               <strong>{t('join.step3')}</strong>
-              {os !== 'ios' && <p className="hint">{t('join.step3Hint')}</p>}
+              <p className="hint">{t(os === 'ios' ? 'join.step3HintIos' : 'join.step3Hint')}</p>
             </li>
           </ol>
           <details className="hint">
