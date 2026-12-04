@@ -41,20 +41,13 @@ const geocode = {
     },
   ],
 };
-const nearby = {
-  places: [{ displayName: { text: 'Cafe Xoxo' }, photos: [{ name: 'places/abc/photos/p1' }] }],
-};
-const media = { photoUri: 'https://lh3.googleusercontent.com/p1' };
-
 /** Routes stubbed Google API calls by URL and records them. */
-function stub(routes: { geocode?: () => Response; nearby?: () => Response; media?: () => Response }) {
+function stub(routes: { geocode?: () => Response }) {
   const calls: string[] = [];
   const fetchFn = async (input: string | URL | Request, _init?: RequestInit) => {
     const url = String(input);
     calls.push(url);
     if (url.includes('/geocode/')) return (routes.geocode ?? (() => json(geocode)))();
-    if (url.includes(':searchNearby')) return (routes.nearby ?? (() => json(nearby)))();
-    if (url.includes('/media')) return (routes.media ?? (() => json(media)))();
     throw new Error(`unexpected ${url}`);
   };
   return { fetchFn: fetchFn as typeof fetch, calls };
@@ -79,41 +72,11 @@ describe('fetchPlaceInfo', () => {
 
   const loc = { lat: 32.1, lng: 34.8 };
 
-  it('extracts city, place name and photo uri', async () => {
+  it('extracts the city with one Geocoding call and no Places call (Nearby was dropped to save cost)', async () => {
     const { fetchFn, calls } = stub({});
-    expect(await fetchPlaceInfo(loc, 'KEY', fetchFn)).toEqual({
-      lat: 32.1,
-      lng: 34.8,
-      city: 'Тель-Авив',
-      country: 'Израиль',
-      countryCode: 'IL',
-      placeName: 'Cafe Xoxo',
-      photoUri: 'https://lh3.googleusercontent.com/p1',
-    });
-    expect(calls.find((c) => c.includes('/media'))).toContain('places/abc/photos/p1/media');
-    expect(calls.find((c) => c.includes('/media'))).toContain('skipHttpRedirect=true');
-  });
-
-  it('a Places 500 still returns the city', async () => {
-    const { fetchFn } = stub({ nearby: () => json({ error: 'boom' }, 500) });
     expect(await fetchPlaceInfo(loc, 'KEY', fetchFn)).toEqual({ lat: 32.1, lng: 34.8, ...TLV });
-  });
-
-  it('no nearby place leaves placeName and photoUri out', async () => {
-    const { fetchFn } = stub({ nearby: () => json({}) });
-    expect(await fetchPlaceInfo(loc, 'KEY', fetchFn)).toEqual({ lat: 32.1, lng: 34.8, ...TLV });
-  });
-
-  it('a place without photos has no photoUri', async () => {
-    const { fetchFn } = stub({ nearby: () => json({ places: [{ displayName: { text: 'Park' } }] }) });
-    expect(await fetchPlaceInfo(loc, 'KEY', fetchFn)).toEqual({
-      lat: 32.1,
-      lng: 34.8,
-      city: 'Тель-Авив',
-      country: 'Израиль',
-      countryCode: 'IL',
-      placeName: 'Park',
-    });
+    expect(calls).toHaveLength(1);
+    expect(calls[0]).toContain('/geocode/');
   });
 
   it('geocode ZERO_RESULTS leaves city out', async () => {

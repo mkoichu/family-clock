@@ -5,7 +5,7 @@ import { logger } from 'firebase-functions';
 import { FieldValue } from 'firebase-admin/firestore';
 import { firestore, rtdb } from './lib/admin';
 
-// Keeps Geocoding/Places inside the free monthly quota: OwnTracks posts every 60 s.
+// Keeps Geocoding inside its free monthly quota however often phones post.
 const MOVE_THRESHOLD_M = 150;
 const MIN_INTERVAL_MS = 10 * 60 * 1000;
 const MAX_AGE_MS = 24 * 60 * 60 * 1000;
@@ -45,60 +45,21 @@ async function fetchArea(loc: LatLng, key: string, fetchFn: typeof fetch): Promi
   };
 }
 
-async function fetchNearby(
-  loc: LatLng,
-  key: string,
-  fetchFn: typeof fetch,
-): Promise<{ placeName?: string; photoUri?: string }> {
-  const data = (await getJson(fetchFn, 'https://places.googleapis.com/v1/places:searchNearby', {
-    method: 'POST',
-    headers: {
-      'content-type': 'application/json',
-      'X-Goog-Api-Key': key,
-      'X-Goog-FieldMask': 'places.displayName,places.photos',
-    },
-    body: JSON.stringify({
-      locationRestriction: { circle: { center: { latitude: loc.lat, longitude: loc.lng }, radius: 50 } },
-      maxResultCount: 1,
-      rankPreference: 'DISTANCE',
-      languageCode: LANGUAGE,
-    }),
-  })) as { places?: { displayName?: { text?: string }; photos?: { name: string }[] }[] };
-
-  const place = data.places?.[0];
-  const placeName = place?.displayName?.text;
-  if (!placeName) return {};
-  const photo = place.photos?.[0]?.name;
-  if (!photo) return { placeName };
-  try {
-    const media = (await getJson(
-      fetchFn,
-      `https://places.googleapis.com/v1/${photo}/media?maxWidthPx=400&skipHttpRedirect=true&key=${key}`,
-    )) as { photoUri?: string };
-    return media.photoUri ? { placeName, photoUri: media.photoUri } : { placeName };
-  } catch (e) {
-    logger.warn('place photo failed', e);
-    return { placeName };
-  }
-}
-
-/** Reverse-geocodes a location. Every part is best-effort: failures leave that field out. */
+/**
+ * Reverse-geocodes a location to its city and country, best-effort: a failure leaves them out.
+ * Places Nearby (place name + photo) was dropped: its $32/1,000 calls were the biggest cost risk.
+ */
 export async function fetchPlaceInfo(
   loc: LatLng,
   apiKey: string,
   fetchFn: typeof fetch = fetch,
 ): Promise<Omit<PlaceInfo, 'at'>> {
-  const [area, nearby] = await Promise.allSettled([
-    fetchArea(loc, apiKey, fetchFn),
-    fetchNearby(loc, apiKey, fetchFn),
-  ]);
-  for (const r of [area, nearby]) if (r.status === 'rejected') logger.warn('enrichment failed', r.reason);
-  return {
-    lat: loc.lat,
-    lng: loc.lng,
-    ...(area.status === 'fulfilled' && area.value),
-    ...(nearby.status === 'fulfilled' && nearby.value),
-  };
+  try {
+    return { lat: loc.lat, lng: loc.lng, ...(await fetchArea(loc, apiKey, fetchFn)) };
+  } catch (e) {
+    logger.warn('enrichment failed', e);
+    return { lat: loc.lat, lng: loc.lng };
+  }
 }
 
 export interface EnrichDeps {
