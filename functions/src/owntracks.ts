@@ -1,4 +1,9 @@
-import { ownTracksLocationSchema, type Location, type MemberStatus } from '@family-clock/shared';
+import {
+  ownTracksLocationSchema,
+  TOKEN_LENGTH,
+  type Location,
+  type MemberStatus,
+} from '@family-clock/shared';
 import { onRequest } from 'firebase-functions/https';
 import { firestore, isSafeId, rtdb } from './lib/admin';
 import { parseBasicAuth } from './lib/basicAuth';
@@ -7,8 +12,8 @@ import { tokenMatches } from './lib/token';
 export interface IngestDeps {
   getStatus(id: string): Promise<MemberStatus | null>;
   getTokenHash(id: string): Promise<string | null>;
-  getLastTst(id: string): Promise<number | null>;
-  writeLocation(id: string, loc: Location): Promise<void>;
+  /** Stores `loc` only if `isNewer(tst stored at write time)`, atomically, so posts in flight never reorder. */
+  writeLocation(id: string, loc: Location, isNewer: (lastTst: number | null) => boolean): Promise<void>;
   nowMs(): number;
 }
 
@@ -29,7 +34,8 @@ export async function handleOwnTracks(
   body: unknown,
 ): Promise<{ status: number; body: unknown }> {
   const creds = parseBasicAuth(authHeader);
-  if (!creds || !isSafeId(creds.user)) return UNAUTHORIZED;
+  // Checked before any database read, so junk requests cost nothing.
+  if (!creds || !isSafeId(creds.user) || creds.pass.length !== TOKEN_LENGTH) return UNAUTHORIZED;
   const hash = await deps.getTokenHash(creds.user);
   if (!hash || !tokenMatches(creds.pass, hash)) return UNAUTHORIZED;
   if ((await deps.getStatus(creds.user)) !== 'active') return UNAUTHORIZED;
@@ -39,18 +45,21 @@ export async function handleOwnTracks(
   const { lat, lon, tst, acc, batt, vel, cog } = parsed.data;
 
   if (tst > deps.nowMs() / 1000 + MAX_FUTURE_S) return OK;
-  const last = await deps.getLastTst(creds.user);
-  if (last !== null && tst < last + MIN_INTERVAL_S) return OK;
 
-  await deps.writeLocation(creds.user, {
-    lat,
-    lng: lon,
-    tst,
-    ...(acc !== undefined && { acc }),
-    ...(batt !== undefined && { batt }),
-    ...(vel !== undefined && { vel }),
-    ...(cog !== undefined && { cog }),
-  });
+  const isNewer = (last: number | null) => last === null || tst >= last + MIN_INTERVAL_S;
+  await deps.writeLocation(
+    creds.user,
+    {
+      lat,
+      lng: lon,
+      tst,
+      ...(acc !== undefined && { acc }),
+      ...(batt !== undefined && { batt }),
+      ...(vel !== undefined && { vel }),
+      ...(cog !== undefined && { cog }),
+    },
+    isNewer,
+  );
   return OK;
 }
 
@@ -59,9 +68,11 @@ const firebaseDeps = (): IngestDeps => ({
     ((await firestore().doc(`members/${id}`).get()).get('status') as MemberStatus) ?? null,
   getTokenHash: async (id) =>
     ((await firestore().doc(`memberSecrets/${id}`).get()).get('tokenHash') as string) ?? null,
-  getLastTst: async (id) => ((await rtdb().ref(`locations/${id}/tst`).get()).val() as number | null) ?? null,
-  writeLocation: async (id, loc) => {
-    await rtdb().ref(`locations/${id}`).set(loc);
+  writeLocation: async (id, loc, isNewer) => {
+    // Returning undefined aborts: the stored fix stays.
+    await rtdb()
+      .ref(`locations/${id}`)
+      .transaction((cur: Location | null) => (isNewer(cur?.tst ?? null) ? loc : undefined));
   },
   nowMs: Date.now,
 });

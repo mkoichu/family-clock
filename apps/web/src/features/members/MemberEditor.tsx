@@ -1,4 +1,4 @@
-import { memberEditSchema, type Address, type Member } from '@family-clock/shared';
+import { MAX_MEMBER_PLACES, memberEditSchema, type Address, type Member } from '@family-clock/shared';
 import { useState, type FormEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Avatar } from '../../ui/Avatar';
@@ -14,7 +14,6 @@ import { AvatarCropper } from './AvatarCropper';
 
 type Field = 'name' | 'email' | 'phone' | 'home' | 'work' | 'places' | 'form';
 type OwnPlace = { id: string; name: string; address: string };
-const MAX_OWN_PLACES = 10;
 const FIELD_ERROR: Partial<Record<Field, string>> = {
   name: 'members.invalidName',
   email: 'members.invalidEmail',
@@ -53,8 +52,12 @@ export function MemberEditor({ member, onClose }: { member: Member; onClose(): v
   async function reframe() {
     if (source) return setCropping(source);
     if (avatar) {
-      const blob = await (await fetch(avatar)).blob();
-      setCropping(new File([blob], 'avatar', { type: blob.type }));
+      try {
+        const blob = await (await fetch(avatar)).blob();
+        setCropping(new File([blob], 'avatar', { type: blob.type }));
+      } catch {
+        setErrors({ form: 'common.error' });
+      }
     }
   }
 
@@ -252,7 +255,7 @@ export function MemberEditor({ member, onClose }: { member: Member; onClose(): v
           </fieldset>
         ))}
         {err('places')}
-        {own.length < MAX_OWN_PLACES && (
+        {own.length < MAX_MEMBER_PLACES && (
           <BigButton
             variant="secondary"
             icon="➕"

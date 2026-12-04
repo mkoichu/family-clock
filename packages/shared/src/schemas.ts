@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { MAX_MEMBER_PLACES, TOKEN_LENGTH } from './constants';
 
 const lat = z.number().min(-90).max(90);
 const lng = z.number().min(-180).max(180);
@@ -52,7 +53,7 @@ export const memberEditSchema = z.object({
     .optional(),
   home: addressSchema.optional(),
   work: addressSchema.optional(),
-  places: z.array(memberPlaceSchema).max(10).optional(),
+  places: z.array(memberPlaceSchema).max(MAX_MEMBER_PLACES).optional(),
 });
 export type MemberEdit = z.infer<typeof memberEditSchema>;
 
@@ -72,7 +73,7 @@ export type FamilySettings = z.infer<typeof familySettingsSchema>;
 
 export const inviteRespondSchema = z.object({
   memberId: z.string().min(1).max(64),
-  token: z.string().length(43),
+  token: z.string().length(TOKEN_LENGTH),
   action: z.enum(['info', 'accept', 'decline', 'revoke']),
 });
 export type InviteRespondRequest = z.infer<typeof inviteRespondSchema>;

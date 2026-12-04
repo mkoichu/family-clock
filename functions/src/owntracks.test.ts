@@ -20,10 +20,10 @@ beforeEach(() => {
   deps = {
     getStatus: async (id) => (id === 'm1' ? status : null),
     getTokenHash: async (id) => (id === 'm1' ? hashToken(TOKEN) : null),
-    getLastTst: async () => lastTst,
     nowMs: () => loc.tst * 1000 + 60_000,
-    writeLocation: async (id, l) => {
-      written.push({ id, loc: l });
+    // Like an RTDB transaction: `isNewer` decides against the value stored at write time.
+    writeLocation: async (id, l, isNewer) => {
+      if (isNewer(lastTst)) written.push({ id, loc: l });
     },
   };
 });
@@ -47,6 +47,27 @@ describe('handleOwnTracks', () => {
   it('401 for wrong token or unknown member', async () => {
     expect((await handleOwnTracks(deps, auth('m1', 'b'.repeat(43)), loc)).status).toBe(401);
     expect((await handleOwnTracks(deps, auth('nobody', TOKEN), loc)).status).toBe(401);
+  });
+
+  it('401 without any database read when the password cannot be a token', async () => {
+    let reads = 0;
+    deps.getTokenHash = async () => {
+      reads++;
+      return hashToken(TOKEN);
+    };
+    for (const pass of ['short', 'x'.repeat(44), 'x'.repeat(10_000)])
+      expect((await handleOwnTracks(deps, auth('m1', pass), loc)).status).toBe(401);
+    expect(reads).toBe(0);
+  });
+
+  it('an older fix never overwrites a newer one stored meanwhile (two posts in flight)', async () => {
+    const write = deps.writeLocation;
+    deps.writeLocation = async (id, l, isNewer) => {
+      lastTst = loc.tst + 100; // the other post landed first
+      await write(id, l, isNewer);
+    };
+    await handleOwnTracks(deps, GOOD, loc);
+    expect(written).toEqual([]);
   });
 
   it('401 for a member id that is not a safe document id', async () => {

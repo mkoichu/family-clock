@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { initials } from '../../ui/Avatar';
 import type { ClockHand, DialSlot } from './model';
 
 interface Props {
@@ -21,13 +22,6 @@ const short = (s: string, n: number) => (s.length > n ? `${s.slice(0, n - 1)}…
 const firstName = (name: string) => short(name.trim().split(/\s+/)[0] ?? name, 10);
 /** Fewer slots leave more rim per label. */
 const lineChars = (slots: number) => (slots <= 4 ? 14 : slots <= 8 ? 12 : 10);
-const initials = (name: string) =>
-  name
-    .split(/\s+/)
-    .filter(Boolean)
-    .slice(0, 2)
-    .map((w) => w[0]!.toUpperCase())
-    .join('');
 
 /** The family clock: polished wooden case, brass bezel, one labelled slot per place, one enchanted hand per family member. */
 export function ClockFace({ dial, hands, onSelect }: Props) {

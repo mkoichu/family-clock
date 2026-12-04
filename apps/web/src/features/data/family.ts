@@ -1,13 +1,37 @@
 import {
+  addressSchema,
   DEFAULT_PLACE_RADIUS_M,
   isStale,
+  memberPlaceSchema,
   resolveSlot,
   type ClockSlot,
   type Location,
   type Member,
+  type MemberStatus,
   type Place,
   type PlaceInfo,
 } from '@family-clock/shared';
+
+const STATUSES: MemberStatus[] = ['invited', 'active', 'declined', 'revoked'];
+
+/**
+ * A member document as the app can use it, or null. The rules do not check the shape of home, work or
+ * own places, and one bad value there (e.g. `places: [null]`) would crash every screen, so bad ones are dropped.
+ */
+export function parseMember(id: string, raw: unknown): Member | null {
+  const { home, work, places, ...d } = raw as Partial<Member>;
+  if (typeof d.name !== 'string' || !STATUSES.includes(d.status as MemberStatus)) return null;
+  const member = { ...d, id } as Member;
+  for (const [key, value] of [
+    ['home', home],
+    ['work', work],
+  ] as const) {
+    const r = addressSchema.safeParse(value);
+    if (r.success) member[key] = value!;
+  }
+  if (Array.isArray(places)) member.places = places.filter((p) => memberPlaceSchema.safeParse(p).success);
+  return member;
+}
 
 export interface FamilyEntry {
   member: Member;

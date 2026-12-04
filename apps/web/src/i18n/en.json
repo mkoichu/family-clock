@@ -13,7 +13,9 @@
     "yes": "Yes",
     "no": "No",
     "error": "Something went wrong. Please try again.",
-    "saved": "Saved"
+    "saved": "Saved",
+    "crashed": "Something went wrong on this screen. It will reload by itself in a minute.",
+    "reload": "Reload now"
   },
   "tabs": {
     "list": "List",

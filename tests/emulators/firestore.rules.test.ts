@@ -109,6 +109,50 @@ describe('members', () => {
     await assertFails(updateDoc(doc(as(STRANGER), 'members', 'm1'), { places: [one] }));
   });
 
+  it('viewer cannot store an oversized or malformed email, phone, home or work', async () => {
+    const m1 = doc(as(GRANDMA), 'members', 'm1');
+    await assertFails(updateDoc(m1, { phone: 'x'.repeat(900_000) }));
+    await assertFails(updateDoc(m1, { email: 'x'.repeat(255) }));
+    await assertFails(updateDoc(m1, { email: 7 }));
+    await assertFails(updateDoc(m1, { home: 'x' }));
+    await assertFails(updateDoc(m1, { work: { address: 'x', lat: 91, lng: 2 } }));
+    await assertFails(updateDoc(m1, { home: { address: 'x'.repeat(201), lat: 1, lng: 2 } }));
+    await assertFails(updateDoc(m1, { home: { address: 'x', lat: 1, lng: 2, extra: 'y'.repeat(100_000) } }));
+    await assertSucceeds(updateDoc(m1, { email: 'a@b.co', work: { address: 'w', lat: 1, lng: 2 } }));
+  });
+
+  it('a full editor save with every field and 10 own places fits the rules evaluation limit', async () => {
+    const place = (i: number) => ({
+      id: `p${i}`,
+      name: 'n'.repeat(40),
+      address: 'a'.repeat(200),
+      lat: 32,
+      lng: 34,
+    });
+    const address = { address: 'a'.repeat(200), lat: 32, lng: 34 };
+    await assertSucceeds(
+      updateDoc(doc(as(GRANDMA), 'members', 'm1'), {
+        name: 'Анна',
+        email: 'anna@gmail.com',
+        phone: '+972 54 123 4567',
+        avatar: 'data:image/webp;base64,AAAA',
+        color: '#aa3322',
+        home: address,
+        work: address,
+        places: Array.from({ length: 10 }, (_, i) => place(i)),
+      }),
+    );
+  });
+
+  it('an untouched legacy field does not block other edits', async () => {
+    await env.withSecurityRulesDisabled((ctx) =>
+      updateDoc(doc(ctx.firestore(), 'members', 'm1'), {
+        home: { address: 'old', lat: 1, lng: 2, note: 'v1' },
+      }),
+    );
+    await assertSucceeds(updateDoc(doc(as(GRANDMA), 'members', 'm1'), { name: 'Анна' }));
+  });
+
   it('viewer cannot change status or placeInfo', async () => {
     await assertFails(updateDoc(doc(as(GRANDMA), 'members', 'm1'), { status: 'revoked' }));
     await assertFails(updateDoc(doc(as(GRANDMA), 'members', 'm1'), { placeInfo: { city: 'x' } }));

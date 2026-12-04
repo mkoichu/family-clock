@@ -1,4 +1,4 @@
-import type { MemberStatus } from '@family-clock/shared';
+import { TOKEN_LENGTH, type MemberStatus } from '@family-clock/shared';
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useLocation, useParams } from 'react-router';
@@ -41,7 +41,7 @@ export function JoinPage() {
       void i18n.changeLanguage(navigator.language.startsWith('ru') ? 'ru' : 'en');
   }, [i18n]);
 
-  const tokenOk = token.length === 43;
+  const tokenOk = token.length === TOKEN_LENGTH;
   useEffect(() => {
     if (!tokenOk) return;
     let live = true;

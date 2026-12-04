@@ -5,7 +5,6 @@ import { getFirestore } from 'firebase-admin/firestore';
 
 if (getApps().length === 0) initializeApp();
 
-export { ADMIN_EMAIL };
 
 export const firestore = () => getFirestore();
 export const rtdb = () => getDatabase();

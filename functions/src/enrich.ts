@@ -103,11 +103,14 @@ export async function fetchPlaceInfo(
 
 export interface EnrichDeps {
   /** null when the member no longer exists; `legacy`: old place info still on the member document. */
-  getMember(id: string): Promise<{ legacy: boolean } | null>;
+  getMember(id: string): Promise<{ legacy: boolean; active: boolean } | null>;
   getPlaceInfo(id: string): Promise<PlaceInfo | undefined>;
   setPlaceInfo(id: string, info: PlaceInfo): Promise<void>;
   dropLegacyPlaceInfo(id: string): Promise<void>;
-  lookup(loc: LatLng): Promise<Omit<PlaceInfo, 'at'>>;
+  /** Deletes the member's location and place info. */
+  dropLiveData(id: string): Promise<void>;
+  /** Absent without a Maps key (emulators): nothing is looked up. */
+  lookup?: (loc: LatLng) => Promise<Omit<PlaceInfo, 'at'>>;
 }
 
 /**
@@ -117,18 +120,22 @@ export interface EnrichDeps {
 export async function enrichLocation(deps: EnrichDeps, id: string, loc: Location, nowMs: number) {
   const member = await deps.getMember(id);
   if (!member) return;
+  // A fix still in flight when they pressed "Stop sharing" lands after its cleanup: remove it again.
+  if (!member.active) return deps.dropLiveData(id);
   if (member.legacy) await deps.dropLegacyPlaceInfo(id);
-  if (!shouldEnrich(await deps.getPlaceInfo(id), loc, nowMs)) return;
+  if (!deps.lookup || !shouldEnrich(await deps.getPlaceInfo(id), loc, nowMs)) return;
   const info = await deps.lookup(loc);
-  // Re-check: the member may have been removed during the lookup (cleanupDeletedMember already ran).
-  if (await deps.getMember(id)) await deps.setPlaceInfo(id, { ...info, at: nowMs });
+  // Re-check: the member may have been removed (cleanupDeletedMember already ran) or stopped sharing meanwhile.
+  const now = await deps.getMember(id);
+  if (now?.active) await deps.setPlaceInfo(id, { ...info, at: nowMs });
+  else if (now) await deps.dropLiveData(id);
 }
 
-const firebaseEnrichDeps = (key: string): EnrichDeps => ({
+const firebaseEnrichDeps = (key: string | undefined): EnrichDeps => ({
   getMember: async (id) => {
     const doc = await firestore().doc(`members/${id}`).get();
     if (!doc.exists) return null;
-    return { legacy: doc.get('placeInfo') !== undefined };
+    return { legacy: doc.get('placeInfo') !== undefined, active: doc.get('status') === 'active' };
   },
   getPlaceInfo: async (id) =>
     ((await rtdb().ref(`placeInfo/${id}`).get()).val() as PlaceInfo | null) ?? undefined,
@@ -141,15 +148,20 @@ const firebaseEnrichDeps = (key: string): EnrichDeps => ({
       .update({ placeInfo: FieldValue.delete() })
       .catch((e: unknown) => logger.warn('member gone', e));
   },
-  lookup: (loc) => fetchPlaceInfo(loc, key),
+  dropLiveData: async (id) => {
+    await rtdb()
+      .ref()
+      .update({ [`locations/${id}`]: null, [`placeInfo/${id}`]: null });
+  },
+  // 'disabled': emulator stub, see scripts/ensure-emulator-secrets.mjs
+  ...(key && key !== 'disabled' && { lookup: (loc: LatLng) => fetchPlaceInfo(loc, key) }),
 });
 
 export const onLocationWritten = onValueWritten(
   { ref: 'locations/{memberId}', secrets: [mapsServerKey], maxInstances: 2 },
   async (event) => {
     const loc = event.data.after.val() as Location | null;
-    const key = mapsServerKey.value();
-    if (!loc || !key || key === 'disabled') return; // 'disabled': emulator stub, see scripts/ensure-emulator-secrets.mjs
-    await enrichLocation(firebaseEnrichDeps(key), event.params.memberId, loc, Date.now());
+    if (!loc) return;
+    await enrichLocation(firebaseEnrichDeps(mapsServerKey.value()), event.params.memberId, loc, Date.now());
   },
 );

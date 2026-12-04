@@ -3,6 +3,7 @@ import { Link, Outlet, useLocation } from 'react-router';
 import { MapsProvider } from '../features/map/MapsProvider';
 import { usePref } from '../lib/prefs';
 import { useWakeLock } from '../lib/useWakeLock';
+import { ErrorBoundary } from '../ui/ErrorBoundary';
 import { TabBar, useSwipeTabs } from '../ui/TabBar';
 
 export const KEEP_AWAKE = 'keepAwake';
@@ -13,7 +14,8 @@ const PARENT: Record<string, string> = { '/settings': '/clock', '/places': '/clo
 export function Shell() {
   const { t } = useTranslation();
   useWakeLock(usePref(KEEP_AWAKE));
-  const parent = PARENT[useLocation().pathname];
+  const { pathname } = useLocation();
+  const parent = PARENT[pathname];
   const swipe = useSwipeTabs();
   return (
     <div className="shell">
@@ -42,7 +44,10 @@ export function Shell() {
       <TabBar />
       <main className="shell-main" {...swipe}>
         <MapsProvider>
-          <Outlet />
+          {/* Keyed by page: a crash on one tab leaves the header and tabs working, and another tab starts fresh. */}
+          <ErrorBoundary key={pathname}>
+            <Outlet />
+          </ErrorBoundary>
         </MapsProvider>
       </main>
     </div>

@@ -31,7 +31,7 @@ beforeEach(async () => {
       .set({
         locations: { m1: { lat: 32, lng: 34, tst: 1 } },
         placeInfo: { m1: { lat: 32, lng: 34, city: 'Тель-Авив', at: 1 } },
-        viewerMirror: { 'lkoichu@gmail,com': true },
+        viewerMirror: { 'lkoichu@gmail,com': true, 'first,middle,last@gmail,com': true },
       });
   });
 });
@@ -49,6 +49,10 @@ describe('locations', () => {
     await assertFails(as('stranger@gmail.com').ref('locations').get());
     await assertFails(as(GRANDMA, false).ref('locations').get());
     await assertFails(env.unauthenticatedContext().database().ref('locations').get());
+  });
+
+  it('every dot is mapped: an email with several dots reads (matches mirrorKey)', async () => {
+    await assertSucceeds(as('first.middle.last@gmail.com').ref('locations').get());
   });
 
   it('a dotted look-alike email does not match the mirror key', async () => {

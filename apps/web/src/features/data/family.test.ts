@@ -1,6 +1,6 @@
 import type { Location, Member, Place } from '@family-clock/shared';
 import { describe, expect, it } from 'vitest';
-import { buildFamily } from './family';
+import { buildFamily, parseMember } from './family';
 
 const NOW = 1_800_000_000_000;
 const fresh = (lat: number, lng: number): Location => ({ lat, lng, tst: NOW / 1000 - 60 });
@@ -43,5 +43,38 @@ describe('buildFamily', () => {
     const info = { lat: 32, lng: 34.8, city: 'Тель-Авив', at: NOW };
     const [entry] = buildFamily([m('1', 'Аня')], {}, [], NOW, { '1': info });
     expect(entry!.member.placeInfo).toEqual(info);
+  });
+});
+
+describe('parseMember', () => {
+  const home = { address: 'Home st 1', lat: 32, lng: 34.8 };
+  const own = { id: 'g', name: 'Gym', address: 'Gym st 2', lat: 32.1, lng: 34.8 };
+
+  it('keeps a well-formed member', () => {
+    expect(parseMember('1', { name: 'Аня', status: 'active', home, places: [own] })).toEqual({
+      id: '1',
+      name: 'Аня',
+      status: 'active',
+      home,
+      places: [own],
+    });
+  });
+
+  it('rejects a member without a name or a known status', () => {
+    expect(parseMember('1', { status: 'active' })).toBeNull();
+    expect(parseMember('1', { name: 'Аня', status: 'boss' })).toBeNull();
+  });
+
+  it('drops malformed home, work and own places instead of crashing every screen', () => {
+    const raw = { name: 'Аня', status: 'active', home: 'x', work: { lat: 'a' }, places: [null, own, 7] };
+    const member = parseMember('1', raw)!;
+    expect(member).toEqual({ id: '1', name: 'Аня', status: 'active', places: [own] });
+    expect(() => buildFamily([member], { '1': fresh(32, 34.8) }, [], NOW)).not.toThrow();
+  });
+
+  it('drops a places field that is not a list', () => {
+    expect(parseMember('1', { name: 'Аня', status: 'active', places: { a: 1 } })).not.toHaveProperty(
+      'places',
+    );
   });
 });

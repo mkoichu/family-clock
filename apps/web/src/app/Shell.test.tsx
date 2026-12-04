@@ -1,7 +1,7 @@
 import { fireEvent, render, screen } from '@testing-library/react';
 import type { ReactNode } from 'react';
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import '../i18n';
 import { AuthContext } from '../features/auth/useAuth';
 import { Shell } from './Shell';
@@ -28,6 +28,29 @@ const renderAt = (path: string, isAdmin = false) =>
       </MemoryRouter>,
     ),
   );
+
+describe('Shell crash safety', () => {
+  it('a page that throws shows a reload card while the header and tabs keep working', () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    const Boom = (): never => {
+      throw new Error('bad member');
+    };
+    render(
+      as(
+        false,
+        <MemoryRouter initialEntries={['/clock']}>
+          <Routes>
+            <Route element={<Shell />}>
+              <Route path="*" element={<Boom />} />
+            </Route>
+          </Routes>
+        </MemoryRouter>,
+      ),
+    );
+    expect(screen.getByRole('alert')).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: /Семейные часы/ })).toBeInTheDocument();
+  });
+});
 
 describe('Shell navigation', () => {
   it('the title is a home link back to the clock', () => {

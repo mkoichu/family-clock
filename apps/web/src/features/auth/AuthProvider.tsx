@@ -6,7 +6,7 @@ import {
   signInWithRedirect,
   signOut as fbSignOut,
 } from 'firebase/auth';
-import { doc, getDoc } from 'firebase/firestore';
+import { doc, getDoc, onSnapshot } from 'firebase/firestore';
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { auth, db } from '../../lib/firebase';
 import { checkAccess } from './access';
@@ -46,6 +46,23 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       if (ok !== null && call === latest) setState({ status: ok ? 'viewer' : 'denied', user });
     });
   }, []);
+
+  // Live after the first answer: a viewer removed (or added back) while the app is open gets the right
+  // screen without a reload. Offline cache snapshots are not an answer; errors keep the current screen.
+  const { user, status } = state;
+  const checked = status === 'viewer' || status === 'denied';
+  useEffect(() => {
+    const email = user?.email?.toLowerCase();
+    if (!checked || !email || email === ADMIN_EMAIL) return;
+    return onSnapshot(
+      doc(db, 'viewers', email),
+      (snap) => {
+        if (snap.metadata.fromCache) return;
+        setState((s) => (s.user === user ? { user, status: snap.exists() ? 'viewer' : 'denied' } : s));
+      },
+      () => {},
+    );
+  }, [user, checked]);
 
   const value = useMemo<AuthState>(
     () => ({

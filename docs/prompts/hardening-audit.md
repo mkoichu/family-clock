@@ -256,7 +256,7 @@ any `package.json`.
 - [ ] **Crash risks:** non-null assertions (`!`) and `as` casts on data from the database, network,
       URL or `localStorage`; `JSON.parse` without `try`; array index `[0]` without a length check;
       unhandled promise rejections; thrown errors with no error boundary above them; division by
-      zero; recursion without a bound. Grep `!\.`, `!)`, ` as `, `JSON.parse`, `[0]`.
+      zero; recursion without a bound. Grep `!\.`, `!)`, `as`, `JSON.parse`, `[0]`.
 - [ ] **Dead code:** unused exports, files, components, i18n keys, CSS classes, constants, schema
       fields, legacy branches, and functions only reached from tests.
       `npx knip` (or `npx ts-prune`) plus a grep for each hit to confirm it is really unused.

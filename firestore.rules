@@ -31,16 +31,27 @@ service cloud.firestore {
       allow read, delete: if isViewer();
       allow create: if false; // created by the createInvite function only
       allow update: if isViewer()
-        && request.resource.data.diff(resource.data).affectedKeys()
-             .hasOnly(['name', 'email', 'phone', 'avatar', 'color', 'home', 'work', 'places'])
-        && isText(request.resource.data.name, 1, 60)
-        && optional(request.resource.data, 'color', request.resource.data.color is string
-             && request.resource.data.color.matches('^#[0-9a-fA-F]{6}$'))
-        && optional(request.resource.data, 'avatar', isImage(request.resource.data.avatar))
-        && optional(request.resource.data, 'places', request.resource.data.places is list
-             && request.resource.data.places.size() <= 10);
+        && memberUpdateOk(request.resource.data, request.resource.data.diff(resource.data).affectedKeys());
     }
 
+    // Checked only when changed, so an old document's untouched fields never block an edit; a deleted field
+    // needs no check. Own place items are not checked: one check per item for 10 items exceeds the rules'
+    // limit of 1000 evaluated expressions on a full editor save. The app drops malformed ones (parseMember).
+    function memberUpdateOk(d, changed) {
+      return changed.hasOnly(['name', 'email', 'phone', 'avatar', 'color', 'home', 'work', 'places'])
+        && isText(d.name, 1, 60)
+        && optional(d, 'color', d.color is string && d.color.matches('^#[0-9a-fA-F]{6}$'))
+        && optional(d, 'avatar', isImage(d.avatar))
+        && optional(d, 'places', d.places is list && d.places.size() <= 10)
+        && (!('email' in changed) || !('email' in d) || isText(d.email, 3, 254))
+        && (!('phone' in changed) || !('phone' in d) || isText(d.phone, 1, 30))
+        && (!('home' in changed) || !('home' in d) || isAddress(d.home))
+        && (!('work' in changed) || !('work' in d) || isAddress(d.work));
+    }
+    function isAddress(v) {
+      return v is map && v.keys().toSet() == ['address', 'lat', 'lng'].toSet()
+        && isText(v.address, 0, 200) && isLat(v.lat) && isLng(v.lng);
+    }
     match /memberSecrets/{id} {
       allow read, write: if false; // functions (admin SDK) only
     }

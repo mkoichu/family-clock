@@ -142,15 +142,39 @@ describe('enrichLocation', () => {
       dropLegacyPlaceInfo: async () => {
         log.push('drop legacy');
       },
+      dropLiveData: async () => {
+        log.push('drop live data');
+      },
       lookup: async (l) => ({ lat: l.lat, lng: l.lng, city: 'Тель-Авив' }),
     };
     return { deps, log };
   };
 
   it('stores the current place info only (RTDB), never on the member document', async () => {
-    const { deps, log } = make({ legacy: false });
+    const { deps, log } = make({ legacy: false, active: true });
     await enrichLocation(deps, 'm1', loc, NOW);
     expect(log).toEqual(['set Тель-Авив']);
+  });
+
+  it('removes a location that landed after the member stopped sharing, and looks nothing up', async () => {
+    const { deps, log } = make({ legacy: false, active: false });
+    await enrichLocation(deps, 'm1', loc, NOW);
+    expect(log).toEqual(['drop live data']);
+  });
+
+  it('removes the place info when the member stops sharing during the lookup', async () => {
+    const { deps, log } = make({ legacy: false, active: true });
+    let calls = 0;
+    deps.getMember = async () => ({ legacy: false, active: calls++ === 0 });
+    await enrichLocation(deps, 'm1', loc, NOW);
+    expect(log).toEqual(['drop live data']);
+  });
+
+  it("without a Maps key (emulator) still removes stopped members' data but looks nothing up", async () => {
+    const { deps, log } = make({ legacy: false, active: true });
+    deps.lookup = undefined;
+    await enrichLocation(deps, 'm1', loc, NOW);
+    expect(log).toEqual([]);
   });
 
   it('does nothing for a deleted member', async () => {
@@ -160,7 +184,7 @@ describe('enrichLocation', () => {
   });
 
   it('removes old place info from the member document, even when no lookup is due', async () => {
-    const { deps, log } = make({ legacy: true }, { lat: 32.1, lng: 34.8, at: NOW - 60_000 });
+    const { deps, log } = make({ legacy: true, active: true }, { lat: 32.1, lng: 34.8, at: NOW - 60_000 });
     await enrichLocation(deps, 'm1', loc, NOW);
     expect(log).toEqual(['drop legacy']);
   });

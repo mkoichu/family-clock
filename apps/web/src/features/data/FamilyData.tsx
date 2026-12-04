@@ -4,24 +4,15 @@ import {
   placeInputSchema,
   type Location,
   type Member,
-  type MemberStatus,
   type Place,
   type PlaceInfo,
 } from '@family-clock/shared';
 import { createContext, useContext, useMemo, type ReactNode } from 'react';
 import { useNow } from '../../lib/useNow';
-import { buildFamily, type FamilyEntry } from './family';
+import { buildFamily, parseMember, type FamilyEntry } from './family';
 import { useCollection } from './useCollection';
 import { useRtdbValue } from './useRtdbValue';
 
-const STATUSES: MemberStatus[] = ['invited', 'active', 'declined', 'revoked'];
-
-const parseMember = (id: string, raw: unknown): Member | null => {
-  const d = raw as Partial<Member>;
-  return typeof d.name === 'string' && STATUSES.includes(d.status as MemberStatus)
-    ? ({ ...d, id } as Member)
-    : null;
-};
 const parsePlace = (id: string, raw: unknown): Place | null => {
   const r = placeInputSchema.safeParse(raw);
   return r.success ? { ...r.data, id } : null;
