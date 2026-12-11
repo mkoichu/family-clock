@@ -8,9 +8,12 @@ const read = (file: string) => readFileSync(new URL(file, root), 'utf8');
 describe('repo config agrees with the code', () => {
   it('both rule files name the same admin as ADMIN_EMAIL', () => {
     expect(read('firestore.rules')).toContain(`return '${ADMIN_EMAIL}';`);
-    const rtdb = JSON.parse(read('database.rules.json')) as { rules: Record<string, { '.read'?: string }> };
-    for (const path of ['locations', 'placeInfo'])
-      expect(rtdb.rules[path]!['.read']).toContain(`auth.token.email == '${ADMIN_EMAIL}'`);
+    const rtdb = JSON.parse(read('database.rules.json')) as {
+      rules: { locations: { $memberId: { tst: { '.read': string } } } };
+    };
+    // The admin's only own grant: when each position was sent. Where needs the viewers list like anyone.
+    expect(rtdb.rules.locations.$memberId.tst['.read']).toContain(`auth.token.email == '${ADMIN_EMAIL}'`);
+    expect(read('database.rules.json').split(ADMIN_EMAIL)).toHaveLength(2);
   });
 
   it("the rules' own-places limit is MAX_MEMBER_PLACES", () =>

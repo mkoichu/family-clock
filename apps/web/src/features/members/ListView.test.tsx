@@ -123,3 +123,22 @@ describe('ListView', () => {
     expect(screen.getByRole('dialog')).toHaveTextContent('editing Аня');
   });
 });
+
+describe('ListView for the admin off the viewers list', () => {
+  it('shows only whether a position is shared and when, never where', () => {
+    const boris: Member = { ...anya, id: 'b', name: 'Боря' };
+    renderWithFamily(<ListView />, {
+      members: [anya, boris],
+      lastSeen: { a: fresh(0, 0, 5).tst },
+    });
+    expect(row('Аня')).toHaveTextContent('Местоположение передаётся');
+    expect(row('Аня')).toHaveTextContent(/Обновлено/);
+    expect(row('Боря')).toHaveTextContent('Недоступно');
+    expect(row('Боря')).not.toHaveTextContent(/Обновлено|Последний раз/);
+  });
+
+  it('an old position reads as "last seen"', () => {
+    renderWithFamily(<ListView />, { members: [anya], lastSeen: { a: fresh(0, 0, 120).tst } });
+    expect(row('Аня')).toHaveTextContent(/Последний раз/);
+  });
+});

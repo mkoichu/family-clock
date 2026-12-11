@@ -41,8 +41,22 @@ describe('locations', () => {
     await assertSucceeds(as(GRANDMA).ref('locations').get());
   });
 
-  it('admin reads locations without a mirror entry', async () => {
+  it('admin without a mirror entry sees only when each position was last sent, never where', async () => {
+    await assertFails(as(ADMIN).ref('locations').get());
+    await assertFails(as(ADMIN).ref('locations/m1').get());
+    await assertFails(as(ADMIN).ref('locations/m1/lat').get());
+    await assertSucceeds(as(ADMIN).ref('locations/m1/tst').get());
+    await assertFails(as(ADMIN, false).ref('locations/m1/tst').get());
+    await assertFails(as(GRANDMA, false).ref('locations/m1/tst').get());
+    await assertFails(as('stranger@gmail.com').ref('locations/m1/tst').get());
+  });
+
+  it('admin with a mirror entry reads locations like any viewer', async () => {
+    await env.withSecurityRulesDisabled((ctx) =>
+      ctx.database().ref('viewerMirror/michaelkoichu@gmail,com').set(true),
+    );
     await assertSucceeds(as(ADMIN).ref('locations').get());
+    await assertSucceeds(as(ADMIN).ref('placeInfo').get());
   });
 
   it('stranger and unverified viewer cannot read', async () => {
@@ -76,7 +90,8 @@ describe('viewerMirror', () => {
 describe('placeInfo', () => {
   it('viewers read it; strangers and signed-out users cannot', async () => {
     await assertSucceeds(as(GRANDMA).ref('placeInfo').get());
-    await assertSucceeds(as(ADMIN).ref('placeInfo').get());
+    await assertFails(as(ADMIN).ref('placeInfo').get()); // not on the viewers list
+    await assertFails(as(ADMIN).ref('placeInfo/m1').get());
     await assertFails(as('stranger@gmail.com').ref('placeInfo').get());
     await assertFails(env.unauthenticatedContext().database().ref('placeInfo').get());
   });

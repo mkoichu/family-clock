@@ -10,6 +10,7 @@ vi.mock('../features/auth/AuthProvider', () => ({
         status: 'signedOut',
         user: null,
         isAdmin: false,
+        seesLocations: false,
         signIn: async () => {},
         signOut: async () => {},
       }}

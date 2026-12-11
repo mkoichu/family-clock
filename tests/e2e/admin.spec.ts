@@ -8,7 +8,7 @@ test('admin adds and removes a viewer; the removed viewer is refused', async ({ 
   await page.getByRole('link', { name: 'Настройки' }).click();
   await page.getByRole('link', { name: /Кто может смотреть/ }).click();
   await page.getByLabel('Адрес Gmail').fill('Cousin@Gmail.com');
-  await page.getByRole('button', { name: /Добавить/ }).click();
+  await page.getByRole('button', { name: 'Добавить', exact: true }).click();
   const row = page.getByRole('listitem').filter({ hasText: 'cousin@gmail.com' });
   await expect(row).toBeVisible();
 

@@ -49,7 +49,9 @@
     "lastSeen": "Last seen {{time}}",
     "updated": "Updated {{time}}",
     "justNow": "just now",
-    "unavailable": "❓ Unavailable — no location data"
+    "unavailable": "❓ Unavailable — no location data",
+    "shared": "📡 Location is being shared",
+    "positionsHidden": "Positions are shown only to emails on the “Who can view” list. Add your own email there to see where everyone is."
   },
   "slots": {
     "home": "Home",
@@ -192,6 +194,10 @@
     "remove": "Remove",
     "removeConfirm": "Remove access for {{email}}?",
     "adminLabel": "Admin",
+    "adminSees": "On the list: you see everyone's positions",
+    "adminBlind": "Not on the list: you see only whether positions are shared and when",
+    "addSelf": "Add me to the list",
+    "removeSelf": "Remove me from the list",
     "invalidEmail": "Invalid email address",
     "emailLabel": "Gmail address"
   },

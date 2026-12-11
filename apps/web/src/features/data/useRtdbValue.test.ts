@@ -14,10 +14,11 @@ const onValue = vi.fn((_ref: unknown, next: (s: { val(): unknown }) => void, err
   fail = () => error(new Error('permission_denied'));
   return off;
 });
-vi.mock('firebase/database', () => ({ ref: (_db: unknown, p: string) => ({ p }), onValue }));
+const ref = vi.fn((_db: unknown, p: string) => ({ p }));
+vi.mock('firebase/database', () => ({ ref, onValue }));
 vi.mock('../../lib/firebase', () => ({ rtdb: {} }));
 
-const { RETRY_MS, useRtdbValue } = await import('./useRtdbValue');
+const { RETRY_MS, useLastSeen, useRtdbValue } = await import('./useRtdbValue');
 
 it('streams values, listens once across re-renders, and detaches on unmount', () => {
   const { result, rerender, unmount } = renderHook(() => useRtdbValue<{ a: number }>('locations'));
@@ -43,4 +44,24 @@ it('listens again after a denied read (e.g. signed in before the viewer mirror w
   act(() => fail());
   unmount();
   expect(vi.getTimerCount()).toBe(0);
+});
+
+it('a null path listens to nothing', () => {
+  const { result } = renderHook(() => useRtdbValue('locations' as string | null), {
+    initialProps: undefined,
+  });
+  expect(onValue).toHaveBeenCalledOnce();
+  const none = renderHook(() => useRtdbValue(null));
+  expect(none.result.current).toBeNull();
+  expect(onValue).toHaveBeenCalledOnce();
+  expect(result.current).toBeNull();
+});
+
+it("useLastSeen reads only each member's send time, never the position", () => {
+  const { result } = renderHook(() => useLastSeen(['a']));
+  expect(ref).toHaveBeenLastCalledWith(expect.anything(), 'locations/a/tst');
+  act(() => push(1700000000));
+  expect(result.current).toEqual({ a: 1700000000 });
+  act(() => push(null));
+  expect(result.current).toEqual({});
 });

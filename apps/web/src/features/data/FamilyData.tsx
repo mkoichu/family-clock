@@ -10,8 +10,9 @@ import {
 import { createContext, useContext, useMemo, type ReactNode } from 'react';
 import { useNow } from '../../lib/useNow';
 import { buildFamily, parseMember, type FamilyEntry } from './family';
+import { useAuth } from '../auth/useAuth';
 import { useCollection } from './useCollection';
-import { useRtdbValue } from './useRtdbValue';
+import { useLastSeen, useRtdbValue } from './useRtdbValue';
 
 const parsePlace = (id: string, raw: unknown): Place | null => {
   const r = placeInputSchema.safeParse(raw);
@@ -31,6 +32,11 @@ interface FamilyData {
   placeInfo?: Record<string, PlaceInfo>;
   /** How close counts as "at" home, work or a place (settings/family); default until someone sets it. */
   placeRadiusM?: number;
+  /**
+   * Set only for the admin while not on the viewers list: when each member's position was last sent
+   * (seconds), and nothing about where; `locations` and `placeInfo` are then empty.
+   */
+  lastSeen?: Record<string, number>;
   loading: boolean;
 }
 
@@ -38,10 +44,24 @@ export const FamilyDataContext = createContext<FamilyData | null>(null);
 
 /** One set of live listeners for the whole signed-in app, so switching tabs never resubscribes. */
 export function FamilyDataProvider({ children }: { children: ReactNode }) {
-  const members = useCollection('members', parseMember);
+  const { seesLocations } = useAuth();
+  const allMembers = useCollection('members', parseMember);
   const places = useCollection('places', parsePlace);
-  const locations = useRtdbValue<Record<string, Location>>('locations');
-  const placeInfo = useRtdbValue<Record<string, PlaceInfo>>('placeInfo');
+  const locations = useRtdbValue<Record<string, Location>>(seesLocations ? 'locations' : null);
+  const placeInfo = useRtdbValue<Record<string, PlaceInfo>>(seesLocations ? 'placeInfo' : null);
+  const members = useMemo(
+    () => ({
+      ...allMembers,
+      // An old copy of the looked-up place may still sit on the member document: not for the unlisted admin.
+      data: seesLocations ? allMembers.data : allMembers.data.map(({ placeInfo: _, ...m }) => m),
+    }),
+    [allMembers, seesLocations],
+  );
+  const activeIds = useMemo(
+    () => (seesLocations ? null : members.data.filter((m) => m.status === 'active').map((m) => m.id)),
+    [members.data, seesLocations],
+  );
+  const lastSeen = useLastSeen(activeIds);
   const settings = useCollection('settings', parseSettings);
   const placeRadiusM = settings.data[0]?.placeRadiusM ?? DEFAULT_PLACE_RADIUS_M;
   const value = useMemo(
@@ -51,9 +71,20 @@ export function FamilyDataProvider({ children }: { children: ReactNode }) {
       locations: locations ?? {},
       placeInfo: placeInfo ?? {},
       placeRadiusM,
+      ...(!seesLocations && { lastSeen }),
       loading: members.loading || places.loading,
     }),
-    [members.data, members.loading, places.data, places.loading, locations, placeInfo, placeRadiusM],
+    [
+      members.data,
+      members.loading,
+      places.data,
+      places.loading,
+      locations,
+      placeInfo,
+      placeRadiusM,
+      seesLocations,
+      lastSeen,
+    ],
   );
   return <FamilyDataContext.Provider value={value}>{children}</FamilyDataContext.Provider>;
 }

@@ -20,6 +20,7 @@ export function ViewersPage() {
 function ViewersAdmin() {
   const { t } = useTranslation();
   const { data: viewers } = useCollection('viewers', parseViewer);
+  const { seesLocations } = useAuth();
   const [email, setEmail] = useState('');
   const [error, setError] = useState<string | null>(null);
 
@@ -40,8 +41,23 @@ function ViewersAdmin() {
       <h2>{t('admin.title')}</h2>
       <ul className="viewer-list">
         <li className="card viewer-row">
-          <span>{ADMIN_EMAIL}</span>
-          <strong>{t('admin.adminLabel')}</strong>
+          <span>
+            {ADMIN_EMAIL} · <strong>{t('admin.adminLabel')}</strong>
+            <br />
+            <span className="muted">{t(seesLocations ? 'admin.adminSees' : 'admin.adminBlind')}</span>
+          </span>
+          {seesLocations ? (
+            <ConfirmButton
+              icon="✖️"
+              label={t('admin.removeSelf')}
+              question={t('admin.removeConfirm', { email: ADMIN_EMAIL })}
+              onConfirm={() => viewersRepo.remove(ADMIN_EMAIL)}
+            />
+          ) : (
+            <BigButton icon="➕" variant="secondary" onClick={() => void viewersRepo.add(ADMIN_EMAIL)}>
+              {t('admin.addSelf')}
+            </BigButton>
+          )}
         </li>
         {viewers
           .filter((v) => v.email !== ADMIN_EMAIL)

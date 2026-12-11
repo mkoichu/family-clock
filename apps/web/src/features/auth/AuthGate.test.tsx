@@ -9,6 +9,7 @@ const base: AuthState = {
   status: 'loading',
   user: null,
   isAdmin: false,
+  seesLocations: false,
   signIn: vi.fn(async () => {}),
   signOut: vi.fn(async () => {}),
 };

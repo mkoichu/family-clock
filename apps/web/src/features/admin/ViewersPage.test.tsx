@@ -17,17 +17,18 @@ vi.mock('../data/useCollection', () => ({
 }));
 const { ViewersPage } = await import('./ViewersPage');
 
-const auth = (isAdmin: boolean): AuthState => ({
+const auth = (isAdmin: boolean, seesLocations = true): AuthState => ({
   status: 'viewer',
   user: null,
   isAdmin,
+  seesLocations,
   signIn: async () => {},
   signOut: async () => {},
 });
 
-const renderAs = (isAdmin: boolean) =>
+const renderAs = (isAdmin: boolean, seesLocations = true) =>
   render(
-    <AuthContext.Provider value={auth(isAdmin)}>
+    <AuthContext.Provider value={auth(isAdmin, seesLocations)}>
       <MemoryRouter initialEntries={['/admin']}>
         <Routes>
           <Route path="/admin" element={<ViewersPage />} />
@@ -48,11 +49,22 @@ describe('ViewersPage', () => {
     expect(screen.getByText('clock page')).toBeInTheDocument();
   });
 
-  it('shows the admin row without a remove control', () => {
+  it('the admin on the list can remove themselves, after confirmation', async () => {
     renderAs(true);
-    const adminRow = screen.getByText('michaelkoichu@gmail.com').closest('li')!;
+    const adminRow = screen.getByText(/michaelkoichu@gmail.com/).closest('li')!;
     expect(within(adminRow).getByText('Администратор')).toBeInTheDocument();
-    expect(within(adminRow).queryByRole('button')).toBeNull();
+    expect(within(adminRow).getByText(/вы видите, где все/)).toBeInTheDocument();
+    await userEvent.click(within(adminRow).getByRole('button', { name: /Убрать меня/ }));
+    await userEvent.click(within(adminRow).getByRole('button', { name: 'Да' }));
+    expect(remove).toHaveBeenCalledWith('michaelkoichu@gmail.com');
+  });
+
+  it('the admin off the list can add themselves back', async () => {
+    renderAs(true, false);
+    const adminRow = screen.getByText(/michaelkoichu@gmail.com/).closest('li')!;
+    expect(within(adminRow).getByText(/Не в списке/)).toBeInTheDocument();
+    await userEvent.click(within(adminRow).getByRole('button', { name: /Добавить меня/ }));
+    expect(add).toHaveBeenCalledWith('michaelkoichu@gmail.com');
   });
 
   it('removes a viewer after confirmation', async () => {

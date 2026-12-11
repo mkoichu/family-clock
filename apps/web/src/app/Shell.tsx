@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, Outlet, useLocation } from 'react-router';
+import { useAuth } from '../features/auth/useAuth';
 import { InviteDialog } from '../features/invite/InviteDialog';
 import { MapsProvider } from '../features/map/MapsProvider';
 import { usePref } from '../lib/prefs';
@@ -19,6 +20,9 @@ export function Shell() {
   const { pathname } = useLocation();
   const parent = PARENT[pathname];
   const [inviting, setInviting] = useState(false);
+  const { seesLocations, isAdmin } = useAuth();
+  // The admin off the viewers list: the clock and map would show where people are, so they show this instead.
+  const hidden = !seesLocations && (pathname === '/clock' || pathname === '/map');
   return (
     <div className="shell">
       <header className="shell-header">
@@ -50,7 +54,23 @@ export function Shell() {
         <MapsProvider>
           {/* Keyed by page: a crash on one tab leaves the header and tabs working, and another tab starts fresh. */}
           <ErrorBoundary key={pathname}>
-            <Outlet />
+            {hidden ? (
+              <div className="card positions-hidden">
+                <p className="lead">{t('status.positionsHidden')}</p>
+                <div className="button-row">
+                  <Link to="/list" className="big-button secondary">
+                    {t('tabs.list')}
+                  </Link>
+                  {isAdmin && (
+                    <Link to="/admin" className="big-button secondary">
+                      {t('settings.viewers')}
+                    </Link>
+                  )}
+                </div>
+              </div>
+            ) : (
+              <Outlet />
+            )}
           </ErrorBoundary>
         </MapsProvider>
       </main>

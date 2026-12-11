@@ -16,15 +16,15 @@ service cloud.firestore {
     function isImage(v) { return v is string && v.matches('^data:image/.*') && v.size() <= 140000; }
     function optional(d, key, ok) { return !(key in d) || ok; }
 
+    // The admin may list their own email too: only listed emails see positions (database.rules.json).
     match /viewers/{email} {
       allow get: if isViewer() || (verified() && request.auth.token.email == email);
       allow list: if isViewer();
       allow create, update: if isAdmin()
-        && email != adminEmail()
         && email == email.lower()
         && request.resource.data.keys().hasOnly(['role', 'addedAt'])
         && request.resource.data.role == 'viewer';
-      allow delete: if isAdmin() && email != adminEmail();
+      allow delete: if isAdmin();
     }
 
     match /members/{id} {

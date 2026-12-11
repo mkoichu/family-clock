@@ -1,5 +1,5 @@
 import { memberColor } from './colors';
-import type { Member } from '@family-clock/shared';
+import { isStale, type Member } from '@family-clock/shared';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { relativeTime } from '../../i18n';
@@ -18,7 +18,7 @@ const STATUS_KEY = {
 export function ListView() {
   const { t } = useTranslation();
   const { entries, places } = useFamily();
-  const { members } = useFamilyData();
+  const { members, lastSeen } = useFamilyData();
   const now = useNow(60_000);
   const [editing, setEditing] = useState<Member | null>(null);
   const [query, setQuery] = useState('');
@@ -47,8 +47,13 @@ export function ListView() {
       {members.length === 0 && <p className="lead">{t('members.empty')}</p>}
       {q && shown.length + pending.length === 0 && <p className="lead">{t('map.noResults')}</p>}
       {shown.map((entry) => {
-        const { member, location, stale } = entry;
-        const line = placeLine(entry, places, t);
+        const { member, location } = entry;
+        // The admin off the viewers list gets only when a position was last sent, never where.
+        const tst = lastSeen ? lastSeen[member.id] : location?.tst;
+        const stale = lastSeen ? tst === undefined || isStale({ lat: 0, lng: 0, tst }, now) : entry.stale;
+        const line = lastSeen
+          ? { text: t(tst === undefined ? 'status.unavailable' : 'status.shared') }
+          : placeLine(entry, places, t);
         return (
           <button
             key={member.id}
@@ -60,10 +65,10 @@ export function ListView() {
             <span className="member-text">
               <strong className="member-name">{member.name}</strong>
               <span className="member-place">{line.text}</span>
-              {location && (
+              {tst !== undefined && (
                 <span className={stale ? 'member-time stale' : 'member-time'}>
                   {t(stale ? 'status.lastSeen' : 'status.updated', {
-                    time: relativeTime(location.tst * 1000, now),
+                    time: relativeTime(tst * 1000, now),
                   })}
                 </span>
               )}

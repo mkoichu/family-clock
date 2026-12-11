@@ -8,15 +8,22 @@ import { AuthContext } from '../features/auth/useAuth';
 import { Shell } from './Shell';
 
 const Where = () => <p data-testid="where">{useLocation().pathname}</p>;
-const as = (isAdmin: boolean, ui: ReactNode) => (
+const as = (isAdmin: boolean, ui: ReactNode, seesLocations = true) => (
   <AuthContext.Provider
-    value={{ status: 'viewer', user: null, isAdmin, signIn: async () => {}, signOut: async () => {} }}
+    value={{
+      status: 'viewer',
+      user: null,
+      isAdmin,
+      seesLocations,
+      signIn: async () => {},
+      signOut: async () => {},
+    }}
   >
     {ui}
   </AuthContext.Provider>
 );
 
-const renderAt = (path: string, isAdmin = false) =>
+const renderAt = (path: string, isAdmin = false, seesLocations = true) =>
   render(
     as(
       isAdmin,
@@ -27,6 +34,7 @@ const renderAt = (path: string, isAdmin = false) =>
           </Route>
         </Routes>
       </MemoryRouter>,
+      seesLocations,
     ),
   );
 
@@ -106,5 +114,24 @@ describe('Shell header', () => {
     expect(within(nav).getByRole('link', { name: /Места/ })).toBeInTheDocument();
     await userEvent.click(within(nav).getByRole('button', { name: /Пригласить/ }));
     expect(screen.getByRole('dialog')).toBeInTheDocument();
+  });
+});
+
+describe('Shell for the admin off the viewers list', () => {
+  it('clock and map show a notice instead of positions; other pages work', () => {
+    for (const path of ['/clock', '/map']) {
+      const { unmount } = renderAt(path, true, false);
+      expect(screen.queryByTestId('where')).toBeNull();
+      expect(screen.getByText(/Местоположение видят только/)).toBeInTheDocument();
+      expect(screen.getAllByRole('link', { name: 'Кто может смотреть' }).length).toBeGreaterThan(0);
+      unmount();
+    }
+    renderAt('/list', true, false);
+    expect(screen.getByTestId('where')).toHaveTextContent('/list');
+  });
+
+  it('a listed viewer sees the clock', () => {
+    renderAt('/clock');
+    expect(screen.getByTestId('where')).toHaveTextContent('/clock');
   });
 });

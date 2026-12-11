@@ -49,9 +49,10 @@ describe('viewers', () => {
     await assertFails(deleteDoc(doc(as(GRANDMA), 'viewers', GRANDMA)));
   });
 
-  it('nobody can create, change or delete the admin viewer doc', async () => {
-    await assertFails(setDoc(doc(as(ADMIN), 'viewers', ADMIN), { role: 'viewer', addedAt: 2 }));
-    await assertFails(deleteDoc(doc(as(ADMIN), 'viewers', ADMIN)));
+  it('the admin can list and unlist their own email (it decides whether they see positions)', async () => {
+    await assertSucceeds(setDoc(doc(as(ADMIN), 'viewers', ADMIN), { role: 'viewer', addedAt: 2 }));
+    await assertSucceeds(deleteDoc(doc(as(ADMIN), 'viewers', ADMIN)));
+    await assertFails(setDoc(doc(as(GRANDMA), 'viewers', ADMIN), { role: 'viewer', addedAt: 2 }));
   });
 
   it('admin cannot grant role admin or add extra fields or a non-lowercase id', async () => {

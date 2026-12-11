@@ -5,6 +5,8 @@ export interface AuthState {
   status: 'loading' | 'signedOut' | 'denied' | 'viewer';
   user: User | null;
   isAdmin: boolean;
+  /** On the viewers list, so allowed to see where people are. Only the admin can be signed in without it. */
+  seesLocations: boolean;
   signIn(): Promise<void>;
   signOut(): Promise<void>;
 }

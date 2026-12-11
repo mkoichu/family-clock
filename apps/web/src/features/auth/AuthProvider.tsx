@@ -34,16 +34,26 @@ async function signIn() {
 const signOut = () => fbSignOut(auth);
 
 export function AuthProvider({ children }: { children: ReactNode }) {
-  const [state, setState] = useState<Pick<AuthState, 'status' | 'user'>>({ status: 'loading', user: null });
+  const [state, setState] = useState<Pick<AuthState, 'status' | 'user' | 'seesLocations'>>({
+    status: 'loading',
+    user: null,
+    seesLocations: false,
+  });
 
   useEffect(() => {
     let latest = 0;
     return onAuthStateChanged(auth, async (user) => {
       const call = ++latest;
-      if (!user) return setState({ status: 'signedOut', user: null });
-      setState({ status: 'loading', user });
+      if (!user) return setState({ status: 'signedOut', user: null, seesLocations: false });
+      setState({ status: 'loading', user, seesLocations: false });
       const ok = await checkAccess(user, isViewer, undefined, () => call === latest);
-      if (ok !== null && call === latest) setState({ status: ok ? 'viewer' : 'denied', user });
+      // The admin always gets in, but sees positions only when their own email is on the viewers list.
+      const listed =
+        ok && user.email?.toLowerCase() === ADMIN_EMAIL
+          ? await isViewer(ADMIN_EMAIL).catch(() => false)
+          : !!ok;
+      if (ok !== null && call === latest)
+        setState({ status: ok ? 'viewer' : 'denied', user, seesLocations: listed });
     });
   }, []);
 
@@ -53,12 +63,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const checked = status === 'viewer' || status === 'denied';
   useEffect(() => {
     const email = user?.email?.toLowerCase();
-    if (!checked || !email || email === ADMIN_EMAIL) return;
+    if (!checked || !email) return;
     return onSnapshot(
       doc(db, 'viewers', email),
       (snap) => {
         if (snap.metadata.fromCache) return;
-        setState((s) => (s.user === user ? { user, status: snap.exists() ? 'viewer' : 'denied' } : s));
+        const listed = snap.exists();
+        const status = listed || email === ADMIN_EMAIL ? 'viewer' : 'denied';
+        setState((s) => (s.user === user ? { user, status, seesLocations: listed } : s));
       },
       () => {},
     );

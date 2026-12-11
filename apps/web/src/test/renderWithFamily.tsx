@@ -19,6 +19,7 @@ export function renderWithFamily(
     places?: Place[];
     locations?: Record<string, Location>;
     placeRadiusM?: number;
+    lastSeen?: Record<string, number>;
   } = {},
 ) {
   return render(
@@ -29,6 +30,7 @@ export function renderWithFamily(
           places: data.places ?? [],
           locations: data.locations ?? {},
           ...(data.placeRadiusM && { placeRadiusM: data.placeRadiusM }),
+          ...(data.lastSeen && { lastSeen: data.lastSeen }),
           loading: false,
         }}
       >

@@ -3,11 +3,16 @@
     ".read": false,
     ".write": false,
     "locations": {
-      ".read": "auth != null && auth.token.email_verified == true && (auth.token.email == 'michaelkoichu@gmail.com' || root.child('viewerMirror').child(auth.token.email.replace('.', ',')).exists())",
-      ".write": false
+      ".read": "auth != null && auth.token.email_verified == true && root.child('viewerMirror').child(auth.token.email.replace('.', ',')).exists()",
+      ".write": false,
+      "$memberId": {
+        "tst": {
+          ".read": "auth != null && auth.token.email_verified == true && auth.token.email == 'michaelkoichu@gmail.com'"
+        }
+      }
     },
     "placeInfo": {
-      ".read": "auth != null && auth.token.email_verified == true && (auth.token.email == 'michaelkoichu@gmail.com' || root.child('viewerMirror').child(auth.token.email.replace('.', ',')).exists())",
+      ".read": "auth != null && auth.token.email_verified == true && root.child('viewerMirror').child(auth.token.email.replace('.', ',')).exists()",
       ".write": false
     }
   }
