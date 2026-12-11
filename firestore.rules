@@ -49,8 +49,10 @@ service cloud.firestore {
         && (!('work' in changed) || !('work' in d) || isAddress(d.work));
     }
     function isAddress(v) {
-      return v is map && v.keys().toSet() == ['address', 'lat', 'lng'].toSet()
-        && isText(v.address, 0, 200) && isLat(v.lat) && isLng(v.lng);
+      return v is map && v.keys().hasAll(['address', 'lat', 'lng'])
+        && v.keys().hasOnly(['address', 'lat', 'lng', 'customRadiusM'])
+        && isText(v.address, 0, 200) && isLat(v.lat) && isLng(v.lng)
+        && optional(v, 'customRadiusM', v.customRadiusM is int && v.customRadiusM >= 30 && v.customRadiusM <= 5000);
     }
     match /memberSecrets/{id} {
       allow read, write: if false; // functions (admin SDK) only

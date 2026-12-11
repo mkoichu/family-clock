@@ -34,6 +34,8 @@ export function MemberEditor({ member, onClose }: { member: Member; onClose(): v
   const [color, setColor] = useState(member.color);
   const [home, setHome] = useState(member.home?.address ?? '');
   const [work, setWork] = useState(member.work?.address ?? '');
+  const [homeRadiusM, setHomeRadiusM] = useState(member.home?.customRadiusM);
+  const [workRadiusM, setWorkRadiusM] = useState(member.work?.customRadiusM);
   const [own, setOwn] = useState<OwnPlace[]>(() =>
     (member.places ?? []).map(({ id, name, address, icon, customRadiusM }) => ({
       id,
@@ -58,6 +60,14 @@ export function MemberEditor({ member, onClose }: { member: Member; onClose(): v
     if (known && known.address === trimmed) return known;
     return geocode(trimmed);
   }
+
+  /** The address as looked up (a kept one may carry the old radius) plus the radius chosen now. */
+  const withRadius = ({ address, lat, lng }: Address, customRadiusM?: number) => ({
+    address,
+    lat,
+    lng,
+    ...(customRadiusM && { customRadiusM }),
+  });
 
   /** Reframe: the photo as first chosen while it is still in hand, else the saved (already cropped) one. */
   async function reframe() {
@@ -121,8 +131,8 @@ export function MemberEditor({ member, onClose }: { member: Member; onClose(): v
       phone,
       ...(avatar && { avatar }),
       ...(color && { color }),
-      ...(homeAddr && { home: homeAddr }),
-      ...(workAddr && { work: workAddr }),
+      ...(homeAddr && { home: withRadius(homeAddr, homeRadiusM) }),
+      ...(workAddr && { work: withRadius(workAddr, workRadiusM) }),
       ...(places.length > 0 && { places }),
     });
     if (!parsed.success) {
@@ -245,7 +255,13 @@ export function MemberEditor({ member, onClose }: { member: Member; onClose(): v
           </div>
         </fieldset>
         {input('home', `🏠 ${t('members.home')}`, home, setHome, 'text', true)}
+        {home.trim() && (
+          <RadiusOverride id="home-radius" value={homeRadiusM} familyM={familyM} onChange={setHomeRadiusM} />
+        )}
         {input('work', `💼 ${t('members.work')}`, work, setWork, 'text', true)}
+        {work.trim() && (
+          <RadiusOverride id="work-radius" value={workRadiusM} familyM={familyM} onChange={setWorkRadiusM} />
+        )}
         {own.map((p) => (
           <fieldset key={p.id} className="field own-place">
             <legend>

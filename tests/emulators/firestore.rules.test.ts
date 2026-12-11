@@ -134,6 +134,16 @@ describe('members', () => {
     await assertSucceeds(updateDoc(m1, { email: 'a@b.co', work: { address: 'w', lat: 1, lng: 2 } }));
   });
 
+  it('home and work may carry their own radius, a whole number from 30 to 5000 m', async () => {
+    const m1 = doc(as(GRANDMA), 'members', 'm1');
+    await assertSucceeds(updateDoc(m1, { home: { address: 'h', lat: 1, lng: 2, customRadiusM: 400 } }));
+    await assertSucceeds(updateDoc(m1, { work: { address: 'w', lat: 1, lng: 2, customRadiusM: 30 } }));
+    await assertFails(updateDoc(m1, { home: { address: 'h', lat: 1, lng: 2, customRadiusM: 10 } }));
+    await assertFails(updateDoc(m1, { home: { address: 'h', lat: 1, lng: 2, customRadiusM: 5001 } }));
+    await assertFails(updateDoc(m1, { work: { address: 'w', lat: 1, lng: 2, customRadiusM: 'big' } }));
+    await assertFails(updateDoc(m1, { work: { lat: 1, lng: 2, customRadiusM: 100 } }));
+  });
+
   it('a full editor save with every field and 10 own places fits the rules evaluation limit', async () => {
     const place = (i: number) => ({
       id: `p${i}`,
@@ -141,8 +151,9 @@ describe('members', () => {
       address: 'a'.repeat(200),
       lat: 32,
       lng: 34,
+      customRadiusM: 5000,
     });
-    const address = { address: 'a'.repeat(200), lat: 32, lng: 34 };
+    const address = { address: 'a'.repeat(200), lat: 32, lng: 34, customRadiusM: 5000 };
     await assertSucceeds(
       updateDoc(doc(as(GRANDMA), 'members', 'm1'), {
         name: 'Анна',

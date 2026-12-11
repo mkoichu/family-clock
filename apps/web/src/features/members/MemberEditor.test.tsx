@@ -1,5 +1,5 @@
 import type { Member } from '@family-clock/shared';
-import { render, screen } from '@testing-library/react';
+import { cleanup, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import '../../i18n';
@@ -214,6 +214,29 @@ describe('MemberEditor', () => {
       expect(update).toHaveBeenLastCalledWith(
         'a',
         expect.objectContaining({ places: [{ ...gym, icon: '📍' }] }),
+      );
+    });
+
+    it('home and work each offer their own radius once they have an address', async () => {
+      const home = { address: 'Дом', lat: 32, lng: 34.8 };
+      const work = { address: 'Офис', lat: 32.1, lng: 34.9, customRadiusM: 600 };
+      render(<MemberEditor member={anya} onClose={onClose} />);
+      expect(screen.queryByRole('checkbox', { name: /Свой радиус/ })).toBeNull(); // no address yet
+      cleanup();
+      render(<MemberEditor member={{ ...anya, home, work }} onClose={onClose} />);
+      const [homeBox, workBox] = screen.getAllByRole('checkbox', { name: /Свой радиус/ });
+      expect(homeBox).not.toBeChecked();
+      expect(workBox).toBeChecked();
+      expect(screen.getByRole('slider')).toHaveValue('600');
+      await userEvent.click(homeBox!); // home: own radius, starting at the family one
+      await userEvent.click(workBox!); // work: back to the family radius
+      await userEvent.click(screen.getByRole('button', { name: /Сохранить/ }));
+      expect(update).toHaveBeenLastCalledWith(
+        'a',
+        expect.objectContaining({
+          home: { ...home, customRadiusM: 150 },
+          work: { address: 'Офис', lat: 32.1, lng: 34.9 },
+        }),
       );
     });
 

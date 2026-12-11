@@ -2,12 +2,13 @@ import type { Place } from '@family-clock/shared';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { BigButton } from '../../ui/BigButton';
-import { useFamilyData } from '../data/FamilyData';
+import { useFamilyData, usePlaceRadius } from '../data/FamilyData';
 import { PlaceEditor } from './PlaceEditor';
 
 export function PlacesPage() {
   const { t } = useTranslation();
   const { places } = useFamilyData();
+  const familyM = usePlaceRadius();
   const [editing, setEditing] = useState<Place | 'new' | null>(null);
   const sorted = [...places].sort((a, b) => a.name.localeCompare(b.name));
   return (
@@ -30,6 +31,11 @@ export function PlacesPage() {
             <strong className="member-name">
               {p.icon} {p.name}
             </strong>
+            <span className="muted">
+              {p.customRadiusM
+                ? `⭕ ${t('places.radius', { m: p.customRadiusM })}`
+                : t('places.familyRadius', { m: familyM })}
+            </span>
           </span>
         </button>
       ))}

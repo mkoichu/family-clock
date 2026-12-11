@@ -31,6 +31,9 @@ export const emailSchema = z.string().trim().toLowerCase().pipe(z.email());
 /** A place's own radius, overriding the family radius in Settings. */
 const customRadius = z.number().int().min(30).max(5000).optional();
 
+/** Home or work, with an optional radius of its own. */
+const personalAddressSchema = addressSchema.extend({ customRadiusM: customRadius });
+
 export const memberPlaceSchema = z.object({
   id: z.string().min(1).max(40),
   name: z.string().trim().min(1).max(40),
@@ -56,8 +59,8 @@ export const memberEditSchema = z.object({
     .regex(/^#[0-9a-f]{6}$/i)
     .transform((c) => c.toLowerCase())
     .optional(),
-  home: addressSchema.optional(),
-  work: addressSchema.optional(),
+  home: personalAddressSchema.optional(),
+  work: personalAddressSchema.optional(),
   places: z.array(memberPlaceSchema).max(MAX_MEMBER_PLACES).optional(),
 });
 export type MemberEdit = z.infer<typeof memberEditSchema>;

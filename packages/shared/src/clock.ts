@@ -27,8 +27,10 @@ export function resolveSlot(
   radiusM = DEFAULT_PLACE_RADIUS_M,
 ): ClockSlot {
   if (!loc || isStale(loc, nowMs)) return { kind: 'lost' };
-  if (member.home && haversineMeters(loc, member.home) <= radiusM) return { kind: 'home' };
-  if (member.work && haversineMeters(loc, member.work) <= radiusM) return { kind: 'work' };
+  if (member.home && haversineMeters(loc, member.home) <= (member.home.customRadiusM ?? radiusM))
+    return { kind: 'home' };
+  if (member.work && haversineMeters(loc, member.work) <= (member.work.customRadiusM ?? radiusM))
+    return { kind: 'work' };
   const own = matchPlace(loc, member.places ?? [], radiusM);
   if (own) return { kind: 'own', id: own.id };
   const place = matchPlace(loc, places, radiusM);

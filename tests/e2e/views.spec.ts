@@ -69,3 +69,20 @@ test('a new special place shows next to a member inside it', async ({ page }) =>
   await page.getByRole('link', { name: /Список/ }).click();
   await expect(page.getByRole('button', { name: /Аня Койху/ })).toContainText('🏖️ Пляж');
 });
+
+test('home with its own radius: 450 m away counts as home once the radius is 500 m', async ({ page }) => {
+  await login(page, GRANDMA);
+  await postOwnTracks('m1', TOKEN, HOME.lat + 0.004, HOME.lng); // ~445 m north, beyond the family 150 m
+  await page.getByRole('link', { name: /Часы/ }).click();
+  await expect(page.getByRole('button', { name: /^Аня Койху — / })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Аня Койху — Дома' })).toHaveCount(0);
+  await page.getByRole('link', { name: /Список/ }).click();
+  await page.getByRole('button', { name: /Аня Койху/ }).click();
+  await page.getByRole('checkbox', { name: /Свой радиус/ }).check();
+  await page.getByRole('slider').fill('500');
+  await expect(page.getByText('Радиус: 500 м')).toBeVisible();
+  await page.getByRole('button', { name: /Сохранить/ }).click();
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+  await page.getByRole('link', { name: /Часы/ }).click();
+  await expect(page.getByRole('button', { name: 'Аня Койху — Дома' })).toBeVisible({ timeout: 3_000 });
+});

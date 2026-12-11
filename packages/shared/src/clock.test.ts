@@ -53,6 +53,19 @@ describe('resolveSlot', () => {
     expect(resolveSlot(m, fresh(32.0, 34.8), [aroundHome], NOW)).toEqual({ kind: 'home' });
   });
 
+  it('home or work with its own radius uses it instead of the family radius', () => {
+    const far = fresh(32.004, 34.8); // ~445 m north of home
+    expect(resolveSlot(m, far, [], NOW)).toEqual({ kind: 'travel' });
+    expect(resolveSlot({ ...m, home: { ...home, customRadiusM: 500 } }, far, [], NOW)).toEqual({
+      kind: 'home',
+    });
+    expect(resolveSlot({ ...m, home: { ...home, customRadiusM: 50 } }, fresh(32.001, 34.8), [], NOW)).toEqual(
+      {
+        kind: 'travel',
+      },
+    );
+  });
+
   it('work within 150 m of work', () => {
     expect(resolveSlot(m, fresh(32.1, 34.9), [], NOW)).toEqual({ kind: 'work' });
   });

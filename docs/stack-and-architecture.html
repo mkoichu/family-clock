@@ -1538,7 +1538,7 @@
           '',
           'Document database.',
           'A document database with security rules and real-time listeners.',
-          'Stores members, places, settings, viewers, the <code>memberSecrets</code> token hashes and <code>adminDocs/architecture</code> (this page, readable by the admin only). Rules in <code>firestore.rules</code> allow only the admin and approved viewers, bound what a viewer may write (name, email, phone, home, work, colour, avatar size, at most 10 own places, a place’s own radius of 30–5000 m), and let only the admin edit the viewer list, their own entry included.',
+          'Stores members, places, settings, viewers, the <code>memberSecrets</code> token hashes and <code>adminDocs/architecture</code> (this page, readable by the admin only). Rules in <code>firestore.rules</code> allow only the admin and approved viewers, bound what a viewer may write (name, email, phone, home, work, colour, avatar size, at most 10 own places, a place’s, home’s or work’s own radius of 30–5000 m), and let only the admin edit the viewer list, their own entry included.',
           'firestore.rules, features/data',
         ],
         [
@@ -1756,7 +1756,7 @@
           'places',
           'apps/web/src/features/places',
           'Home, work and other places.',
-          'Create places with icon and address. Each special place, and each place of a member’s own, uses the family radius unless “Own radius” is ticked: then its slider value (<code>customRadiusM</code>) overrides it for that place only. Matching a location to a place drives the clock.',
+          'Create places with icon and address. Each special place, each member’s home and work, and each place of a member’s own uses the family radius unless “Own radius” is ticked: then its slider value (<code>customRadiusM</code>) overrides it for that place only. Matching a location to a place drives the clock.',
           ['PlacesPage', 'PlaceEditor', 'RadiusOverride', 'EmojiSearch', 'PLACE_ICONS'],
         ],
         [

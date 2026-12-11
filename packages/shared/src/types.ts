@@ -30,6 +30,11 @@ export interface PlaceInfo extends LatLng {
   at: number;
 }
 
+/** Home or work: an address with, optionally, its own radius overriding the family radius. */
+export interface PersonalAddress extends Address {
+  customRadiusM?: number;
+}
+
 /** A place only this person has (a gym, a friend's flat), looked up by address. */
 export interface MemberPlace extends Address {
   id: string;
@@ -48,8 +53,8 @@ export interface Member {
   avatar?: string;
   /** #rrggbb for the clock hand and map marker; a palette color by position when unset. */
   color?: string;
-  home?: Address;
-  work?: Address;
+  home?: PersonalAddress;
+  work?: PersonalAddress;
   places?: MemberPlace[];
   status: MemberStatus;
   placeInfo?: PlaceInfo;
