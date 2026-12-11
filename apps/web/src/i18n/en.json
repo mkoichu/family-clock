@@ -111,7 +111,10 @@
     "invalidName": "Enter a name (up to 40 letters)",
     "removeConfirm": "Delete the place “{{name}}”?",
     "found": "Found: {{address}}",
-    "moreIcons": "More icons…"
+    "moreIcons": "More icons…",
+    "customRadius": "Own radius for this place",
+    "familyRadius": "Uses the family radius: {{m}} m",
+    "radius": "Radius: {{m}} m"
   },
   "map": {
     "searchPlaceholder": "Find by name",

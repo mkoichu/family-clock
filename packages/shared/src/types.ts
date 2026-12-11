@@ -35,6 +35,8 @@ export interface MemberPlace extends Address {
   id: string;
   name: string;
   icon?: string; // an emoji; 📍 when unset
+  /** This place's own radius, overriding the family radius. */
+  customRadiusM?: number;
 }
 
 export interface Member {
@@ -62,6 +64,8 @@ export interface Place extends LatLng {
   photo?: string;
   /** Legacy per-place radius, now ignored: one family radius (Settings) applies to every place. */
   radiusM?: number;
+  /** This place's own radius, overriding the family radius. */
+  customRadiusM?: number;
 }
 
 export interface Viewer {

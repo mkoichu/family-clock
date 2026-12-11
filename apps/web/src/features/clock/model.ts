@@ -60,7 +60,7 @@ function placesDial(places: Place[], t: TFunction): DialSlot[] {
 
 /**
  * Each member's slot key (as of their last fix) and the dial that holds them. Places mode: home, work,
- * special places, else somewhere / abroad. Cities mode: everyone's city (and country
+ * special places, else their city / abroad (somewhere only before the city is known). Cities mode: everyone's city (and country
  * when abroad). Only places where someone is appear on the dial.
  */
 function assign(entries: FamilyEntry[], places: Place[], t: TFunction, mode: ClockMode) {
@@ -83,9 +83,8 @@ function assign(entries: FamilyEntry[], places: Place[], t: TFunction, mode: Clo
     }
     if (s?.kind === 'place' && places.some((p) => p.id === s.placeId)) return `place:${s.placeId}`;
     const code = e.member.placeInfo?.countryCode;
-    return code && code !== HOME_COUNTRY
-      ? add(slot('abroad', '✈️', t('slots.abroad')))
-      : add(slot('somewhere', '🧭', t('slots.somewhere')));
+    // In the home country, show the city rather than a vague "somewhere".
+    return code && code !== HOME_COUNTRY ? add(slot('abroad', '✈️', t('slots.abroad'))) : add(city(e, t));
   });
   const used = new Set(keys);
   const dial = mode === 'places' ? placesDial(places, t).filter((s) => used.has(s.key)) : [];

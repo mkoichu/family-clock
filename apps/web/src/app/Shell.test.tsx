@@ -1,4 +1,5 @@
-import { render, screen } from '@testing-library/react';
+import { render, screen, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import type { ReactNode } from 'react';
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router';
 import { describe, expect, it, vi } from 'vitest';
@@ -95,5 +96,15 @@ describe('Shell navigation', () => {
   it('the admin sees the same 3 tabs, with no Expenses tab', () => {
     renderAt('/list', true);
     expect(screen.queryByRole('link', { name: /Расходы/ })).toBeNull();
+  });
+});
+
+describe('Shell header', () => {
+  it('the Invite button sits beside Places and Settings and opens the invite dialog', async () => {
+    renderAt('/clock');
+    const nav = document.querySelector<HTMLElement>('.header-links')!;
+    expect(within(nav).getByRole('link', { name: /Места/ })).toBeInTheDocument();
+    await userEvent.click(within(nav).getByRole('button', { name: /Пригласить/ }));
+    expect(screen.getByRole('dialog')).toBeInTheDocument();
   });
 });

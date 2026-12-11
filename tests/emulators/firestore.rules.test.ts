@@ -210,6 +210,9 @@ describe('places', () => {
   it('rejects invalid places', async () => {
     const db = as(GRANDMA);
     await assertFails(setDoc(doc(db, 'places', 'p3'), { ...place, radiusM: 10 }));
+    await assertSucceeds(setDoc(doc(db, 'places', 'p6'), { ...place, customRadiusM: 400 }));
+    await assertFails(setDoc(doc(db, 'places', 'p7'), { ...place, customRadiusM: 10 }));
+    await assertFails(setDoc(doc(db, 'places', 'p8'), { ...place, customRadiusM: 400.5 }));
     await assertFails(setDoc(doc(db, 'places', 'p3'), { ...place, lat: 91 }));
     await assertFails(setDoc(doc(db, 'places', 'p3'), { ...place, name: '' }));
     await assertFails(setDoc(doc(db, 'places', 'p3'), { ...place, extra: true }));

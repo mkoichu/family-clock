@@ -11,11 +11,13 @@ import { AddressSuggestions } from '../map/AddressSuggestions';
 import { useGeocoder } from '../map/geocoder';
 import { MEMBER_COLORS, memberColor } from './colors';
 import { IconPicker } from '../places/IconPicker';
+import { RadiusOverride } from '../places/RadiusOverride';
+import { usePlaceRadius } from '../data/FamilyData';
 import { AvatarCropper } from './AvatarCropper';
 
 type Field = 'name' | 'email' | 'phone' | 'home' | 'work' | 'places' | 'form';
 const DEFAULT_ICON = '📍';
-type OwnPlace = { id: string; name: string; address: string; icon: string };
+type OwnPlace = { id: string; name: string; address: string; icon: string; customRadiusM?: number };
 const FIELD_ERROR: Partial<Record<Field, string>> = {
   name: 'members.invalidName',
   email: 'members.invalidEmail',
@@ -33,13 +35,15 @@ export function MemberEditor({ member, onClose }: { member: Member; onClose(): v
   const [home, setHome] = useState(member.home?.address ?? '');
   const [work, setWork] = useState(member.work?.address ?? '');
   const [own, setOwn] = useState<OwnPlace[]>(() =>
-    (member.places ?? []).map(({ id, name, address, icon }) => ({
+    (member.places ?? []).map(({ id, name, address, icon, customRadiusM }) => ({
       id,
       name,
       address,
       icon: icon ?? DEFAULT_ICON,
+      customRadiusM,
     })),
   );
+  const familyM = usePlaceRadius();
   const [moreOpen, setMoreOpen] = useState(false);
   const [source, setSource] = useState<File | null>(null); // the photo as chosen, to reframe it again
   const [errors, setErrors] = useState<Partial<Record<Field, string>>>({});
@@ -96,7 +100,20 @@ export function MemberEditor({ member, onClose }: { member: Member; onClose(): v
     if (ownAddrs.includes(null)) errs.places = 'members.addressNotFound';
     const places = filled.flatMap((p, i) => {
       const a = ownAddrs[i];
-      return a ? [{ id: p.id, name: p.name, icon: p.icon, ...a }] : [];
+      // Only the looked-up address from `a`: a kept one is the saved place, whose old name and radius must not win.
+      if (!a) return [];
+      const { address, lat, lng } = a;
+      return [
+        {
+          id: p.id,
+          name: p.name,
+          icon: p.icon,
+          address,
+          lat,
+          lng,
+          ...(p.customRadiusM && { customRadiusM: p.customRadiusM }),
+        },
+      ];
     });
     const parsed = memberEditSchema.safeParse({
       name,
@@ -254,6 +271,12 @@ export function MemberEditor({ member, onClose }: { member: Member; onClose(): v
               />
               <AddressSuggestions text={p.address} onPick={(address) => changeOwn(p.id, { address })} />
             </div>
+            <RadiusOverride
+              id={`pr-${p.id}`}
+              value={p.customRadiusM}
+              familyM={familyM}
+              onChange={(customRadiusM) => changeOwn(p.id, { customRadiusM })}
+            />
             <BigButton
               variant="secondary"
               icon="🗑️"

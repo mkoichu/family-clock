@@ -11,6 +11,7 @@ import { useGeocoder } from '../map/geocoder';
 import { MapView } from '../map/MapView';
 import { resizeAvatar } from '../members/resizeAvatar';
 import { IconPicker, PLACE_ICONS } from './IconPicker';
+import { RadiusOverride } from './RadiusOverride';
 
 export function PlaceEditor({ place, onClose }: { place?: Place; onClose(): void }) {
   const { t } = useTranslation();
@@ -18,7 +19,9 @@ export function PlaceEditor({ place, onClose }: { place?: Place; onClose(): void
   const [name, setName] = useState(place?.name ?? '');
   const [icon, setIcon] = useState(place?.icon ?? PLACE_ICONS[0]!);
   const [photo, setPhoto] = useState(place?.photo);
-  const radiusM = usePlaceRadius(); // one family radius (Settings), only previewed here
+  const familyM = usePlaceRadius(); // the family radius (Settings), unless this place has its own
+  const [customRadiusM, setCustomRadiusM] = useState(place?.customRadiusM);
+  const radiusM = customRadiusM ?? familyM;
   const [point, setPoint] = useState<LatLng | null>(place ? { lat: place.lat, lng: place.lng } : null);
   const [address, setAddress] = useState('');
   const [found, setFound] = useState<string | null>(null);
@@ -37,7 +40,13 @@ export function PlaceEditor({ place, onClose }: { place?: Place; onClose(): void
   async function save(e: FormEvent) {
     e.preventDefault();
     if (!point) return setError('places.needLocation');
-    const parsed = placeInputSchema.safeParse({ name, icon, ...(photo && { photo }), ...point });
+    const parsed = placeInputSchema.safeParse({
+      name,
+      icon,
+      ...(photo && { photo }),
+      ...(customRadiusM && { customRadiusM }),
+      ...point,
+    });
     if (!parsed.success)
       return setError(parsed.error.issues[0]?.path[0] === 'name' ? 'places.invalidName' : 'common.error');
     try {
@@ -96,6 +105,12 @@ export function PlaceEditor({ place, onClose }: { place?: Place; onClose(): void
             setFound(null);
             setError(null);
           }}
+        />
+        <RadiusOverride
+          id="place-radius"
+          value={customRadiusM}
+          familyM={familyM}
+          onChange={setCustomRadiusM}
         />
         <div className="field avatar-field">
           {photo && <img className="place-photo" src={photo} alt="" />}

@@ -5,9 +5,7 @@ import { useTranslation } from 'react-i18next';
 import { relativeTime } from '../../i18n';
 import { useNow } from '../../lib/useNow';
 import { Avatar } from '../../ui/Avatar';
-import { BigButton } from '../../ui/BigButton';
 import { useFamily, useFamilyData } from '../data/FamilyData';
-import { InviteDialog } from '../invite/InviteDialog';
 import { MemberEditor } from './MemberEditor';
 import { placeLine } from './placeLine';
 
@@ -23,7 +21,6 @@ export function ListView() {
   const { members } = useFamilyData();
   const now = useNow(60_000);
   const [editing, setEditing] = useState<Member | null>(null);
-  const [inviting, setInviting] = useState(false);
   const [query, setQuery] = useState('');
   const q = query.trim().toLocaleLowerCase();
   const matches = (m: Member) => m.name.toLocaleLowerCase().includes(q);
@@ -36,9 +33,6 @@ export function ListView() {
     <div className="member-list">
       <div className="list-header">
         <h2>{t('members.title')}</h2>
-        <BigButton icon="✉️" onClick={() => setInviting(true)}>
-          {t('members.invite')}
-        </BigButton>
       </div>
       {members.length > 0 && (
         <input
@@ -98,7 +92,6 @@ export function ListView() {
         </>
       )}
       {editing && <MemberEditor member={editing} onClose={() => setEditing(null)} />}
-      {inviting && <InviteDialog onClose={() => setInviting(false)} />}
     </div>
   );
 }

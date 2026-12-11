@@ -17,7 +17,7 @@ export function isStale(loc: Location | null, nowMs: number): boolean {
 
 /**
  * Where a member's clock hand points. Priority: lost, home, work, their own places, the nearest shared
- * place, travel; so a personal place wins where its circle overlaps a shared one. One radius serves all.
+ * place, travel; so a personal place wins where its circle overlaps a shared one. The family radius serves all, except a place with its own radius.
  */
 export function resolveSlot(
   member: Member,

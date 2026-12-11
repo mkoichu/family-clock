@@ -30,9 +30,26 @@ beforeEach(() => {
 });
 
 describe('PlaceEditor', () => {
-  it('has no radius of its own: the family radius from Settings applies', () => {
-    render(<PlaceEditor onClose={onClose} />);
+  it('uses the family radius until "own radius" is ticked; then its slider value is saved', async () => {
+    const place: Place = { id: 'p1', name: 'Дача', icon: '🏖️', lat: 32, lng: 34 };
+    render(<PlaceEditor place={place} onClose={onClose} />);
     expect(screen.queryByRole('slider')).toBeNull();
+    await userEvent.click(screen.getByRole('checkbox', { name: /Свой радиус/ }));
+    expect(screen.getByRole('slider')).toHaveValue('150'); // starts at the family radius
+    await userEvent.click(screen.getByRole('button', { name: /Сохранить/ }));
+    expect(update).toHaveBeenCalledWith('p1', expect.objectContaining({ customRadiusM: 150 }));
+  });
+
+  it('unticking "own radius" drops it, so the family radius applies again', async () => {
+    const place: Place = { id: 'p1', name: 'Дача', icon: '🏖️', lat: 32, lng: 34, customRadiusM: 500 };
+    render(<PlaceEditor place={place} onClose={onClose} />);
+    expect(screen.getByRole('slider')).toHaveValue('500');
+    await userEvent.click(screen.getByRole('checkbox', { name: /Свой радиус/ }));
+    await userEvent.click(screen.getByRole('button', { name: /Сохранить/ }));
+    expect(update).toHaveBeenCalledWith(
+      'p1',
+      expect.not.objectContaining({ customRadiusM: expect.anything() }),
+    );
   });
 
   it('blocks saving without a location', async () => {

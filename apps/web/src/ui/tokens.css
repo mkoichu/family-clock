@@ -840,6 +840,11 @@ a.big-button {
   text-decoration: none;
   white-space: nowrap;
 }
+button.places-link {
+  background: none;
+  font: inherit;
+  cursor: pointer;
+}
 .places-link:hover {
   background: var(--color-navy-light);
 }

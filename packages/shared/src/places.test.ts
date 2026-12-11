@@ -19,6 +19,12 @@ describe('matchPlace', () => {
     expect(matchPlace({ lat: 32.0012, lng: 34.8 }, [park], 200)?.id).toBe('park'); // 33 m > its old 30 m
   });
 
+  it("a place's own radius overrides the family radius, larger or smaller", () => {
+    const at = { lat: 32.0005, lng: 34.8 }; // ≈ 56 m from cafe
+    expect(matchPlace(at, [{ ...cafe, customRadiusM: 100 }], 50)?.id).toBe('cafe');
+    expect(matchPlace(at, [{ ...cafe, customRadiusM: 50 }], 200)).toBeNull();
+  });
+
   it('returns null when outside the radius of every place', () => {
     expect(matchPlace({ lat: 32.01, lng: 34.8 }, [cafe, park], 200)).toBeNull();
   });

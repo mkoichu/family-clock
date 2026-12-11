@@ -72,13 +72,15 @@ service cloud.firestore {
 
     function validPlace(d) {
       return d.keys().hasAll(['name', 'icon', 'lat', 'lng'])
-        && d.keys().hasOnly(['name', 'icon', 'photo', 'lat', 'lng', 'radiusM'])
+        && d.keys().hasOnly(['name', 'icon', 'photo', 'lat', 'lng', 'radiusM', 'customRadiusM'])
         && isText(d.name, 1, 40)
         && isText(d.icon, 1, 32) // one emoji; size() counts more than the app's 16 code points
         && isLat(d.lat)
         && isLng(d.lng)
         // legacy per-place radius; the family radius in settings/family applies to every place
         && optional(d, 'radiusM', d.radiusM is number && d.radiusM >= 30 && d.radiusM <= 5000)
+        // this place's own radius, overriding the family radius
+        && optional(d, 'customRadiusM', d.customRadiusM is int && d.customRadiusM >= 30 && d.customRadiusM <= 5000)
         && optional(d, 'photo', isImage(d.photo));
     }
   }

@@ -185,6 +185,38 @@ describe('MemberEditor', () => {
       expect(update).toHaveBeenCalledWith('a', expect.objectContaining({ places: [{ ...gym, icon: '📍' }] }));
     });
 
+    it('a renamed place keeps its address but saves the new name', async () => {
+      render(<MemberEditor member={{ ...anya, places: [gym] }} onClose={onClose} />);
+      await userEvent.clear(screen.getByLabelText('Название'));
+      await userEvent.type(screen.getByLabelText('Название'), 'Бассейн');
+      await userEvent.click(screen.getByRole('button', { name: /Сохранить/ }));
+      expect(update).toHaveBeenCalledWith(
+        'a',
+        expect.objectContaining({ places: [{ ...gym, name: 'Бассейн', icon: '📍' }] }),
+      );
+    });
+
+    it('a place can have its own radius instead of the family one, and drop it again', async () => {
+      const { unmount } = render(<MemberEditor member={{ ...anya, places: [gym] }} onClose={onClose} />);
+      await userEvent.click(screen.getByRole('checkbox', { name: /Свой радиус/ }));
+      await userEvent.click(screen.getByRole('button', { name: /Сохранить/ }));
+      expect(update).toHaveBeenLastCalledWith(
+        'a',
+        expect.objectContaining({ places: [{ ...gym, icon: '📍', customRadiusM: 150 }] }),
+      );
+      unmount();
+      render(
+        <MemberEditor member={{ ...anya, places: [{ ...gym, customRadiusM: 400 }] }} onClose={onClose} />,
+      );
+      expect(screen.getByRole('slider')).toHaveValue('400');
+      await userEvent.click(screen.getByRole('checkbox', { name: /Свой радиус/ }));
+      await userEvent.click(screen.getByRole('button', { name: /Сохранить/ }));
+      expect(update).toHaveBeenLastCalledWith(
+        'a',
+        expect.objectContaining({ places: [{ ...gym, icon: '📍' }] }),
+      );
+    });
+
     it('each place has its own icon, picked from the same grid as shared places', async () => {
       render(<MemberEditor member={{ ...anya, places: [gym] }} onClose={onClose} />);
       await userEvent.click(screen.getByRole('radio', { name: '🏋️' }));

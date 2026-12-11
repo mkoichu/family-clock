@@ -28,6 +28,9 @@ export const addressSchema = z.object({ address: z.string().trim().max(200), lat
 
 export const emailSchema = z.string().trim().toLowerCase().pipe(z.email());
 
+/** A place's own radius, overriding the family radius in Settings. */
+const customRadius = z.number().int().min(30).max(5000).optional();
+
 export const memberPlaceSchema = z.object({
   id: z.string().min(1).max(40),
   name: z.string().trim().min(1).max(40),
@@ -35,6 +38,7 @@ export const memberPlaceSchema = z.object({
   address: z.string().trim().min(1).max(200),
   lat,
   lng,
+  customRadiusM: customRadius,
 });
 
 export const memberEditSchema = z.object({
@@ -65,6 +69,7 @@ export const placeInputSchema = z.object({
   lat,
   lng,
   radiusM: z.number().min(30).max(5000).optional(), // legacy: places saved before the family radius
+  customRadiusM: customRadius,
 });
 export type PlaceInput = z.infer<typeof placeInputSchema>;
 

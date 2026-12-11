@@ -1,5 +1,7 @@
+import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, Outlet, useLocation } from 'react-router';
+import { InviteDialog } from '../features/invite/InviteDialog';
 import { MapsProvider } from '../features/map/MapsProvider';
 import { usePref } from '../lib/prefs';
 import { useWakeLock } from '../lib/useWakeLock';
@@ -16,6 +18,7 @@ export function Shell() {
   useWakeLock(usePref(KEEP_AWAKE));
   const { pathname } = useLocation();
   const parent = PARENT[pathname];
+  const [inviting, setInviting] = useState(false);
   return (
     <div className="shell">
       <header className="shell-header">
@@ -31,7 +34,10 @@ export function Shell() {
           </h1>
         )}
         <nav className="header-links">
-          {/* Special places edit data, so they sit apart from the three view tabs. */}
+          {/* Inviting and special places edit data, so they sit apart from the three view tabs. */}
+          <button type="button" className="places-link" onClick={() => setInviting(true)}>
+            <span aria-hidden="true">✉️</span> {t('members.invite')}
+          </button>
           <Link to="/places" className="places-link">
             <span aria-hidden="true">📍</span> {t('tabs.places')}
           </Link>
@@ -49,6 +55,7 @@ export function Shell() {
         </MapsProvider>
       </main>
       <TabBar />
+      {inviting && <InviteDialog onClose={() => setInviting(false)} />}
     </div>
   );
 }

@@ -111,7 +111,10 @@
     "invalidName": "Введите название (до 40 букв)",
     "removeConfirm": "Удалить место «{{name}}»?",
     "found": "Найдено: {{address}}",
-    "moreIcons": "Ещё значки…"
+    "moreIcons": "Ещё значки…",
+    "customRadius": "Свой радиус для этого места",
+    "familyRadius": "Общий радиус семьи: {{m}} м",
+    "radius": "Радиус: {{m}} м"
   },
   "map": {
     "searchPlaceholder": "Найти по имени",

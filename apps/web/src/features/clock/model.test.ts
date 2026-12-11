@@ -75,10 +75,10 @@ describe('buildClock', () => {
     expect(hands[0]!.title).toContain('Дома');
   });
 
-  it('elsewhere in Israel: one "somewhere" slot, added only when needed', () => {
+  it('elsewhere in Israel: their city, not "somewhere"', () => {
     const { dial, hands } = clock([m('a', 'Аня', { placeInfo: tlvCafe() })], { a: at(32.08, 34.78) });
-    expect(dial.map((s) => s.key)).toEqual(['somewhere']);
-    expect(dial[0]).toMatchObject({ icon: '🧭', lines: ['Где-то'] });
+    expect(dial.map((s) => s.key)).toEqual(['city:Тель-Авив']);
+    expect(dial[0]).toMatchObject({ icon: '🏙️', lines: ['Тель-Авив'] });
     expect(hands[0]!.angle).toBe(0);
   });
 

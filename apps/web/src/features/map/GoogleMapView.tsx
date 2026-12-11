@@ -176,7 +176,7 @@ export function GoogleMapView({
           </AdvancedMarker>
         ))}
         {places.map((p) => (
-          <MapCircle key={`pc-${p.id}`} center={p} radiusM={placeRadiusM} faint />
+          <MapCircle key={`pc-${p.id}`} center={p} radiusM={p.customRadiusM ?? placeRadiusM} faint />
         ))}
         {entries.map(
           ({ member, location, place, stale }) =>
