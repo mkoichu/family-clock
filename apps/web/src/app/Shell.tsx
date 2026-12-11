@@ -12,7 +12,12 @@ import { TabBar } from '../ui/TabBar';
 export const KEEP_AWAKE = 'keepAwake';
 
 /** Pages outside the tab bar, and where their back button leads (never browser history: it can leave the app). */
-const PARENT: Record<string, string> = { '/settings': '/clock', '/places': '/clock', '/admin': '/settings' };
+const PARENT: Record<string, string> = {
+  '/settings': '/clock',
+  '/places': '/clock',
+  '/admin': '/settings',
+  '/architecture': '/settings',
+};
 
 export function Shell() {
   const { t } = useTranslation();

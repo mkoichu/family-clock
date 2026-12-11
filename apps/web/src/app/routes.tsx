@@ -1,6 +1,7 @@
 import { Navigate, Route, Routes } from 'react-router';
 import { AuthGate } from '../features/auth/AuthGate';
 import { FamilyDataProvider } from '../features/data/FamilyData';
+import { ArchitecturePage } from '../features/admin/ArchitecturePage';
 import { ViewersPage } from '../features/admin/ViewersPage';
 import { MapPage } from '../features/map/MapPage';
 import { ClockPage } from '../features/clock/ClockPage';
@@ -28,6 +29,7 @@ export function AppRoutes() {
         <Route path="/clock" element={<ClockPage />} />
         <Route path="/places" element={<PlacesPage />} />
         <Route path="/admin" element={<ViewersPage />} />
+        <Route path="/architecture" element={<ArchitecturePage />} />
         <Route path="/settings" element={<SettingsPage />} />
         <Route path="*" element={<Navigate to="/clock" replace />} />
       </Route>

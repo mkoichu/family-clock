@@ -70,6 +70,12 @@ service cloud.firestore {
         && request.resource.data.placeRadiusM >= 30 && request.resource.data.placeRadiusM <= 5000;
     }
 
+    // docs/stack-and-architecture.html, published by scripts/publish-architecture.mjs: the admin only.
+    match /adminDocs/{id} {
+      allow read: if isAdmin();
+      allow write: if false;
+    }
+
     function validPlace(d) {
       return d.keys().hasAll(['name', 'icon', 'lat', 'lng'])
         && d.keys().hasOnly(['name', 'icon', 'photo', 'lat', 'lng', 'radiusM', 'customRadiusM'])

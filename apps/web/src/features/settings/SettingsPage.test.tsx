@@ -6,8 +6,9 @@ import { renderWithFamily } from '../../test/renderWithFamily';
 const setPlaceRadius = vi.fn(async () => {});
 beforeEach(() => setPlaceRadius.mockClear());
 vi.mock('../data/repos', () => ({ settingsRepo: { setPlaceRadius } }));
+let isAdmin = false;
 vi.mock('../auth/useAuth', () => ({
-  useAuth: () => ({ user: { email: 'lkoichu@gmail.com' }, isAdmin: false, signOut: vi.fn() }),
+  useAuth: () => ({ user: { email: 'lkoichu@gmail.com' }, isAdmin, signOut: vi.fn() }),
 }));
 
 const { SettingsPage } = await import('./SettingsPage');
@@ -41,5 +42,22 @@ describe('SettingsPage: family place radius', () => {
   it('defaults to 150 m before anyone changed it', () => {
     renderWithFamily(<SettingsPage />);
     expect(screen.getByRole('slider', { name: /Радиус мест: 150 м/ })).toHaveValue('150');
+  });
+});
+
+describe('SettingsPage: admin-only links', () => {
+  it('a viewer sees neither "Who can view" nor "Architecture"', () => {
+    isAdmin = false;
+    renderWithFamily(<SettingsPage />);
+    expect(screen.queryByRole('link', { name: /Кто может смотреть/ })).toBeNull();
+    expect(screen.queryByRole('link', { name: /Архитектура/ })).toBeNull();
+  });
+
+  it('the admin sees both', () => {
+    isAdmin = true;
+    renderWithFamily(<SettingsPage />);
+    expect(screen.getByRole('link', { name: /Кто может смотреть/ })).toHaveAttribute('href', '/admin');
+    expect(screen.getByRole('link', { name: /Архитектура/ })).toHaveAttribute('href', '/architecture');
+    isAdmin = false;
   });
 });

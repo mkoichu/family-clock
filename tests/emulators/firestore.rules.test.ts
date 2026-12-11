@@ -36,6 +36,18 @@ beforeEach(async () => {
   });
 });
 
+describe('adminDocs', () => {
+  it('only the admin reads; nobody writes from the app', async () => {
+    await env.withSecurityRulesDisabled((ctx) =>
+      setDoc(doc(ctx.firestore(), 'adminDocs', 'architecture'), { html: '<p>x</p>' }),
+    );
+    await assertSucceeds(getDoc(doc(as(ADMIN), 'adminDocs', 'architecture')));
+    await assertFails(getDoc(doc(as(GRANDMA), 'adminDocs', 'architecture')));
+    await assertFails(getDoc(doc(as(STRANGER), 'adminDocs', 'architecture')));
+    await assertFails(setDoc(doc(as(ADMIN), 'adminDocs', 'architecture'), { html: 'evil' }));
+  });
+});
+
 describe('viewers', () => {
   it('admin reads and writes viewers', async () => {
     await assertSucceeds(getDocs(collection(as(ADMIN), 'viewers')));

@@ -95,7 +95,9 @@
         position: relative;
         overflow-x: auto;
         flex: 1;
-        justify-content: center;
+        min-width: 0;
+        /* safe: when the tabs overflow, start at the first one instead of clipping both ends */
+        justify-content: safe center;
         scrollbar-width: none;
       }
       nav button {
@@ -881,6 +883,29 @@
           padding: 20px 16px 40px;
         }
       }
+      /* Phones: the brand on its own row, the tabs a full-width strip that scrolls sideways */
+      @media (max-width: 700px) {
+        header {
+          flex-wrap: wrap;
+          gap: 4px 10px;
+          padding: 8px 12px;
+        }
+        .brand {
+          font-size: 22px;
+        }
+        nav {
+          flex-basis: 100%;
+          justify-content: flex-start;
+        }
+        nav button {
+          padding: 8px 12px;
+        }
+        .kpis,
+        .stats,
+        .jump {
+          grid-template-columns: 1fr 1fr;
+        }
+      }
       @media (prefers-reduced-motion: reduce) {
         * {
           animation: none !important;
@@ -916,7 +941,7 @@
                 </div>
                 <div class="stats">
                   <div class="stat"><b data-n="3">0</b><span>Workspaces</span></div>
-                  <div class="stat"><b data-n="7">0</b><span>Cloud Functions</span></div>
+                  <div class="stat"><b data-n="6">0</b><span>Cloud Functions</span></div>
                   <div class="stat"><b data-n="3">0</b><span>Firebase data stores</span></div>
                   <div class="stat"><b data-n="1">0</b><span>Language</span></div>
                 </div>
@@ -1450,7 +1475,7 @@
           'v7',
           'Serverless backend.',
           '<code>firebase-functions</code> v7 runs small functions on Google Cloud without managing servers. They scale to zero when idle.',
-          'Hosts seven functions in <code>europe-west1</code>: <code>owntracks</code>, <code>createInvite</code>, <code>respondInvite</code>, <code>usage</code>, <code>syncViewerMirror</code>, <code>cleanupDeletedMember</code> and <code>onLocationWritten</code>. A unit test pins these export names: renaming one would delete the deployed function.',
+          'Hosts six functions in <code>europe-west1</code>: <code>owntracks</code>, <code>createInvite</code>, <code>respondInvite</code>, <code>syncViewerMirror</code>, <code>cleanupDeletedMember</code> and <code>onLocationWritten</code>. A unit test pins these export names: renaming one would delete the deployed function.',
           'functions/src',
         ],
         [
@@ -1504,7 +1529,7 @@
           '',
           'Sign-in and identity.',
           'Managed authentication issuing ID tokens with a verified email.',
-          'Security rules trust the verified email: one admin address, plus viewers listed in the database. <code>AuthGate</code> and <code>checkAccess</code> guard the UI, and a live listener on the viewer’s own allowlist entry shows “No access” the moment they are removed.',
+          'Security rules trust the verified email: one admin address, plus viewers listed in the database. The admin always signs in, but sees positions only while their own email is on the viewer list (<code>seesLocations</code>); otherwise only whether each position is shared and when. <code>AuthGate</code> and <code>checkAccess</code> guard the UI, and a live listener on the user’s own allowlist entry updates access the moment it changes.',
           'features/auth',
         ],
         [
@@ -1513,7 +1538,7 @@
           '',
           'Document database.',
           'A document database with security rules and real-time listeners.',
-          'Stores members, places, settings, viewers and the <code>memberSecrets</code> token hashes. Rules in <code>firestore.rules</code> allow only the admin and approved viewers, and bound what a viewer may write (name, email, phone, home, work, colour, avatar size, at most 10 own places).',
+          'Stores members, places, settings, viewers, the <code>memberSecrets</code> token hashes and <code>adminDocs/architecture</code> (this page, readable by the admin only). Rules in <code>firestore.rules</code> allow only the admin and approved viewers, bound what a viewer may write (name, email, phone, home, work, colour, avatar size, at most 10 own places, a place’s own radius of 30–5000 m), and let only the admin edit the viewer list, their own entry included.',
           'firestore.rules, features/data',
         ],
         [
@@ -1731,15 +1756,15 @@
           'places',
           'apps/web/src/features/places',
           'Home, work and other places.',
-          'Create places with icon, address and radius. Matching a location to a place drives the clock.',
-          ['PlacesPage', 'PlaceEditor', 'EmojiSearch', 'PLACE_ICONS'],
+          'Create places with icon and address. Each special place, and each place of a member’s own, uses the family radius unless “Own radius” is ticked: then its slider value (<code>customRadiusM</code>) overrides it for that place only. Matching a location to a place drives the clock.',
+          ['PlacesPage', 'PlaceEditor', 'RadiusOverride', 'EmojiSearch', 'PLACE_ICONS'],
         ],
         [
           'Features',
           'invite',
           'apps/web/src/features/invite',
           'Invite and join flow.',
-          'A viewer builds an invite link; the invitee opens the join page, joins or declines, gets an OwnTracks config, and can stop sharing there later.',
+          'The ✉️ Invite button in the top bar, beside Places and Settings, builds an invite link; the invitee opens the join page, joins or declines, gets an OwnTracks config, and can stop sharing there later.',
           [
             'InviteDialog',
             'JoinPage',
@@ -1748,14 +1773,6 @@
             'whatsappUrl / gmailComposeUrl',
             'APP_STORE_URL / PLAY_STORE_URL',
           ],
-        ],
-        [
-          'Features',
-          'costs',
-          'apps/web/src/features/costs',
-          'Usage and costs (admin).',
-          'The Expenses tab: 30 days of usage from the usage function, priced against the Google list price.',
-          ['CostsPage', 'useUsage', 'DailyBars, HBars'],
         ],
         [
           'Features',
@@ -1769,16 +1786,16 @@
           'Features',
           'admin',
           'apps/web/src/features/admin',
-          'Viewer management.',
-          'Admin-only page to add or remove the people allowed to view the clock.',
-          ['ViewersPage'],
+          'Viewer management and this page (admin only).',
+          'Admin-only pages, linked from Settings for the admin alone: “Who can view” adds or removes the people allowed to sign in and see positions, the admin’s own email included; “Architecture” shows this page from Firestore.',
+          ['ViewersPage', 'ArchitecturePage'],
         ],
         [
           'Features',
           'settings',
           'apps/web/src/features/settings',
           'App settings.',
-          'Language, clock mode, the single family place radius and other preferences.',
+          'Language, keep-screen-on, the family place radius (a place may override it) and, for the admin, links to “Who can view” and “Architecture”.',
           ['SettingsPage'],
         ],
         [
@@ -1862,8 +1879,8 @@
           'Security rules',
           'firestore.rules · database.rules.json',
           'Who can read or write what.',
-          'The last line of defence. Clients can never write locations, and only the admin or mirrored viewers can read.',
-          ['Firestore rules', 'RTDB rules (locations, placeInfo)', 'viewerMirror lookup'],
+          'The last line of defence. Clients can never write locations; only mirrored viewers read <code>locations</code> and <code>placeInfo</code>. The admin off the list may read only <code>locations/{id}/tst</code>: when, never where.',
+          ['Firestore rules', 'RTDB rules (locations, placeInfo, locations/{id}/tst)', 'viewerMirror lookup'],
         ],
         [
           'Quality',
@@ -1902,7 +1919,7 @@
           ic: '🕰️',
           t: 'React PWA',
           s: 'Vite · React 19 · i18n',
-          d: 'The app everyone looks at. It signs in with Firebase Auth, subscribes live to RTDB for positions and to Firestore for members, places, settings and its own allowlist entry, calls the invite and usage functions and loads Google Maps. Malformed member data is dropped on read, and an error boundary keeps one bad page from blanking the always-on screen.',
+          d: 'The app everyone looks at. It signs in with Firebase Auth, subscribes live to RTDB for positions and to Firestore for members, places, settings and its own allowlist entry, calls the invite functions and loads Google Maps. Malformed member data is dropped on read, and an error boundary keeps one bad page from blanking the always-on screen.',
         },
         hosting: {
           x: 250,
@@ -1965,7 +1982,7 @@
           ic: '🔥',
           t: 'Realtime Database',
           s: 'locations · placeInfo · viewerMirror',
-          d: 'The live layer. Only functions write. The admin and mirrored viewers read, so the clock updates within a second of a phone report.',
+          d: 'The live layer. Only functions write. Mirrored viewers read, so the clock updates within a second of a phone report; the admin off the list reads only each locations/{id}/tst.',
         },
         fs: {
           x: 750,
@@ -1983,25 +2000,7 @@
           ic: '🔐',
           t: 'Firebase Auth',
           s: 'verified email',
-          d: 'Identity. Both databases’ rules require a verified email: the admin address, or an email present in the viewer list.',
-        },
-        f_use: {
-          x: 490,
-          y: 565,
-          k: 'fn',
-          ic: '⚡',
-          t: 'usage',
-          s: 'Callable · admin only',
-          d: 'Feeds the Expenses tab. Checks the caller is the admin, then reads 30 days of metrics per paid service from Cloud Monitoring with the function’s own service account. A metric it cannot read comes back as null (“not measured”).',
-        },
-        mon: {
-          x: 980,
-          y: 430,
-          k: 'ext',
-          ic: '📈',
-          t: 'Cloud Monitoring',
-          s: 'usage metrics',
-          d: 'Google’s metrics store: requests, reads, writes, storage and Maps API calls per day. Read only by the usage function.',
+          d: 'Identity. Both databases’ rules require a verified email: the admin address, or an email present in the viewer list. Positions need the viewer list, even for the admin.',
         },
         goog: {
           x: 980,
@@ -2041,8 +2040,8 @@
         ['e18', 'f_sync', 'rtdb', 'set viewerMirror/{email}', ['access']],
         ['e19', 'fs', 'f_clean', 'members/{id} deleted', ['cleanup']],
         ['e20', 'f_clean', 'rtdb', 'remove live data', ['cleanup']],
-        ['e21', 'web', 'f_use', 'callable: usage (admin)', ['usage']],
-        ['e22', 'f_use', 'mon', '30 days of metrics', ['usage']],
+        ['e21', 'web', 'rtdb', 'admin off the list: locations/{id}/tst only', ['access']],
+        ['e22', 'web', 'fs', 'admin: adminDocs/architecture', ['admin']],
         ['e23', 'f_inv', 'rtdb', 'stop sharing: remove location + placeInfo', ['stop']],
         ['e24', 'f_en', 'rtdb', 'remove a fix that landed after stopping', ['stop']],
         ['e25', 'web', 'fs', 'live: own viewers/{email} entry', ['access']],
@@ -2067,8 +2066,8 @@
         },
         access: {
           n: '🔑 Viewer access',
-          d: 'Firestore permissions are mirrored for RTDB rules; the app watches its own allowlist entry.',
-          s: ['e10', 'e17', 'e18', 'e25'],
+          d: 'Firestore permissions are mirrored for RTDB rules; the app watches its own allowlist entry. Off the list, the admin sees only when positions were sent.',
+          s: ['e10', 'e17', 'e18', 'e25', 'e21'],
         },
         cleanup: {
           n: '🧹 Member cleanup',
@@ -2080,7 +2079,11 @@
           d: 'The member presses “Stop sharing” on their join page; any fix still in flight is removed when it lands.',
           s: ['e14', 'e23', 'e5', 'e8', 'e24'],
         },
-        usage: { n: '💰 Usage & costs', d: 'The admin opens the Expenses tab.', s: ['e21', 'e22'] },
+        admin: {
+          n: '📐 Architecture page',
+          d: 'The admin opens this page from Settings.',
+          s: ['e10', 'e22'],
+        },
       };
 
       /* ===================== HELPERS ===================== */

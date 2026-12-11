@@ -37,6 +37,7 @@
     "keepScreenOnHint": "Handy when the clock stays open on a computer",
     "places": "Special places",
     "viewers": "Who can view",
+    "architecture": "Architecture",
     "signedInAs": "Signed in as {{email}}",
     "update": "A new version is available",
     "updateNow": "Update",

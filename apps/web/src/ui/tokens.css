@@ -850,8 +850,27 @@ button.places-link {
 }
 
 /* Map page fills the screen exactly: header, toolbar, map, tab bar, no page scroll */
-.shell:has(.map-page) {
+.shell:has(.map-page),
+.shell:has(.architecture-page) {
   height: 100dvh;
+}
+/* The architecture page fills the space between the header and the tabs, on phones and computers */
+.shell:has(.architecture-page) .shell-main {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  padding: 0 0 calc(var(--tabbar-h) + env(safe-area-inset-bottom)); /* the tab bar is fixed over the bottom */
+  max-width: none;
+}
+.architecture-page {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+}
+.architecture-frame {
+  flex: 1;
+  width: 100%;
+  border: 0;
 }
 .shell:has(.map-page) .shell-main {
   display: flex;

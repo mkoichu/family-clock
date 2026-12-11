@@ -102,6 +102,11 @@ export function SettingsPage() {
             <span aria-hidden="true">👥</span> {t('settings.viewers')}
           </Link>
         )}
+        {isAdmin && (
+          <Link to="/architecture" className="big-button secondary">
+            <span aria-hidden="true">📐</span> {t('settings.architecture')}
+          </Link>
+        )}
       </Card>
       <Card>
         <p className="muted">{t('settings.signedInAs', { email: user?.email ?? '' })}</p>
