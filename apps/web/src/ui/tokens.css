@@ -103,6 +103,20 @@ textarea {
     box-shadow 0.2s ease;
   box-shadow: var(--shadow);
 }
+.dialog .big-button {
+  max-width: 100%;
+}
+@media (max-width: 480px) {
+  .big-button {
+    padding-inline: 1em;
+  }
+  .dialog {
+    padding: 16px;
+  }
+  .dialog .big-button {
+    font-size: var(--text-base);
+  }
+}
 .big-button:active {
   transform: scale(0.97);
 }
@@ -405,6 +419,7 @@ textarea {
 }
 .member-name {
   font-family: var(--font-display);
+  overflow-wrap: anywhere;
   font-size: var(--text-xl);
   color: var(--color-navy);
 }
@@ -428,6 +443,7 @@ textarea {
 }
 .avatar-field {
   flex-direction: row;
+  flex-wrap: wrap;
   align-items: center;
   gap: 16px;
 }
@@ -499,7 +515,7 @@ hr {
   justify-content: space-between;
   flex-wrap: wrap;
   gap: 12px;
-  word-break: break-all;
+  overflow-wrap: anywhere; /* long emails break, words in buttons stay whole */
 }
 
 /* Map */
@@ -985,9 +1001,11 @@ button.places-link {
   user-select: all;
 }
 
-/* Narrow phones: the 🕰️ alone is the home link, so the header stays one line */
-@media (max-width: 440px) {
-  .app-title {
+/* Phones: the 🕰️ alone is the home link and the header buttons are round icons (labels stay for screen readers),
+   so the header is always one line that fits the screen */
+@media (max-width: 640px) {
+  .app-title,
+  .link-label {
     position: absolute;
     width: 1px;
     height: 1px;
@@ -995,8 +1013,30 @@ button.places-link {
     clip-path: inset(50%);
     white-space: nowrap;
   }
+  .shell-header {
+    padding-inline: 12px;
+  }
   .shell-header h1 {
     font-size: 40px;
+  }
+  .header-links {
+    gap: 8px;
+  }
+  .header-links .places-link,
+  .header-links .icon-button {
+    justify-content: center;
+    width: 48px;
+    min-width: 48px;
+    min-height: 48px;
+    padding: 0;
+    font-size: 24px;
+    border: 2px solid var(--color-gold);
+    border-radius: 50%;
+  }
+  .back-button {
+    padding: 0 14px;
+    font-size: var(--text-base);
+    min-height: 48px;
   }
 }
 

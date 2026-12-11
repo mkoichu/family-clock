@@ -1,5 +1,7 @@
 import { defineConfig, devices } from '@playwright/test';
 
+const PORT = process.env.E2E_PORT ?? '5173'; // another dev server on 5173? run with E2E_PORT=5174
+
 // Runs inside `firebase emulators:exec` (see `npm run e2e`), so the emulators are already up.
 export default defineConfig({
   testDir: '.',
@@ -10,7 +12,7 @@ export default defineConfig({
   expect: { timeout: 8_000 },
   reporter: [['list'], ['json', { outputFile: '../../reports/raw/e2e.json' }]],
   use: {
-    baseURL: 'http://127.0.0.1:5173',
+    baseURL: `http://127.0.0.1:${PORT}`,
     locale: 'ru-RU',
     trace: 'retain-on-failure',
     screenshot: 'only-on-failure',
@@ -21,9 +23,9 @@ export default defineConfig({
     { name: 'iphone', use: { ...devices['iPhone 15'] } }, // WebKit: the Safari engine
   ],
   webServer: {
-    command: 'npm run dev -w apps/web -- --host 127.0.0.1 --port 5173 --strictPort',
+    command: `npm run dev -w apps/web -- --host 127.0.0.1 --port ${PORT} --strictPort`,
     cwd: '../..',
-    url: 'http://127.0.0.1:5173',
+    url: `http://127.0.0.1:${PORT}`,
     reuseExistingServer: false,
     env: {
       VITE_USE_EMULATORS: 'true',

@@ -45,10 +45,10 @@ export function Shell() {
         <nav className="header-links">
           {/* Inviting and special places edit data, so they sit apart from the three view tabs. */}
           <button type="button" className="places-link" onClick={() => setInviting(true)}>
-            <span aria-hidden="true">✉️</span> {t('members.invite')}
+            <span aria-hidden="true">✉️</span> <span className="link-label">{t('members.invite')}</span>
           </button>
           <Link to="/places" className="places-link">
-            <span aria-hidden="true">📍</span> {t('tabs.places')}
+            <span aria-hidden="true">📍</span> <span className="link-label">{t('tabs.places')}</span>
           </Link>
           <Link to="/settings" className="icon-button" aria-label={t('settings.title')}>
             ⚙️
