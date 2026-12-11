@@ -68,6 +68,7 @@ export type MemberEdit = z.infer<typeof memberEditSchema>;
 export const placeInputSchema = z.object({
   name: z.string().trim().min(1).max(40),
   icon: z.string().min(1).max(16), // code points: a skin-toned family emoji is 15
+  address: z.string().trim().max(200).optional(), // as found by the lookup, shown on the places list
   photo: imageDataUrl.optional(),
   lat,
   lng,

@@ -3,7 +3,7 @@ import enData from 'emoji-picker-element-data/en/cldr/data.json?url';
 import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
-/** `onPick` should be stable (a state setter). A quiet "more icons" link that opens the phone-style emoji library with search, loaded only when asked. */
+/** `onPick` should be stable (a state setter). A button that opens the phone-style emoji library with search, loaded only when asked. */
 export function EmojiSearch({ onPick }: { onPick(emoji: string): void }) {
   const { t, i18n } = useTranslation();
   const [open, setOpen] = useState(false);
@@ -38,11 +38,16 @@ export function EmojiSearch({ onPick }: { onPick(emoji: string): void }) {
   }, [open, ru, onPick]);
 
   return (
-    <div className="emoji-search">
-      <button type="button" className="link-button" aria-expanded={open} onClick={() => setOpen(!open)}>
-        <span aria-hidden="true">🔍</span> {t('places.moreIcons')}
+    <>
+      <button
+        type="button"
+        className="big-button secondary"
+        aria-expanded={open}
+        onClick={() => setOpen(!open)}
+      >
+        <span aria-hidden="true">🔍</span> {t('places.chooseIcon')}
       </button>
-      {open && <div ref={box} />}
-    </div>
+      {open && <div ref={box} className="emoji-search" />}
+    </>
   );
 }

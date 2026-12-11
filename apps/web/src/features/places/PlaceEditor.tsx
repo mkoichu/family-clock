@@ -10,21 +10,21 @@ import { AddressSuggestions } from '../map/AddressSuggestions';
 import { useGeocoder } from '../map/geocoder';
 import { MapView } from '../map/MapView';
 import { resizeAvatar } from '../members/resizeAvatar';
-import { IconPicker, PLACE_ICONS } from './IconPicker';
+import { IconPicker } from './IconPicker';
 import { RadiusOverride } from './RadiusOverride';
 
 export function PlaceEditor({ place, onClose }: { place?: Place; onClose(): void }) {
   const { t } = useTranslation();
   const geocode = useGeocoder();
   const [name, setName] = useState(place?.name ?? '');
-  const [icon, setIcon] = useState(place?.icon ?? PLACE_ICONS[0]!);
+  const [icon, setIcon] = useState(place?.icon ?? '📍');
   const [photo, setPhoto] = useState(place?.photo);
   const familyM = usePlaceRadius(); // the family radius (Settings), unless this place has its own
   const [customRadiusM, setCustomRadiusM] = useState(place?.customRadiusM);
   const radiusM = customRadiusM ?? familyM;
   const [point, setPoint] = useState<LatLng | null>(place ? { lat: place.lat, lng: place.lng } : null);
-  const [address, setAddress] = useState('');
-  const [found, setFound] = useState<string | null>(null);
+  const [address, setAddress] = useState(place?.address ?? '');
+  const [found, setFound] = useState<string | null>(place?.address ?? null); // the address the point came from
   const [error, setError] = useState<string | null>(null);
   const circle = useMemo(() => (point ? { center: point, radiusM } : null), [point, radiusM]);
 
@@ -43,6 +43,7 @@ export function PlaceEditor({ place, onClose }: { place?: Place; onClose(): void
     const parsed = placeInputSchema.safeParse({
       name,
       icon,
+      ...(found && { address: found }),
       ...(photo && { photo }),
       ...(customRadiusM && { customRadiusM }),
       ...point,
@@ -65,7 +66,7 @@ export function PlaceEditor({ place, onClose }: { place?: Place; onClose(): void
           <label htmlFor="place-name">{t('places.name')}</label>
           <input id="place-name" value={name} onChange={(e) => setName(e.target.value)} />
         </div>
-        <IconPicker value={icon} onChange={setIcon} name="icon" />
+        <IconPicker value={icon} onChange={setIcon} />
         <div className="field">
           <label htmlFor="place-address">
             {t('places.location')} — {t('members.address')}

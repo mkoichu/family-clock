@@ -65,6 +65,8 @@ export interface Place extends LatLng {
   name: string;
   /** Emoji shown on the map, list and clock. */
   icon: string;
+  /** The looked-up address, when the place was found by one (not picked on the map). */
+  address?: string;
   /** Optional data URL photo. */
   photo?: string;
   /** Legacy per-place radius, now ignored: one family radius (Settings) applies to every place. */

@@ -46,6 +46,25 @@ describe('ClockFace', () => {
     expect(el.querySelector('circle')!.getAttribute('fill')).toBe('#7a1f2b');
   });
 
+  it('draws every stick before any face, so no hand ever covers a photo or a name', () => {
+    const { container } = render(
+      <ClockFace
+        dial={dial}
+        hands={[hand('a', 'Боря', { angle: -10 }), hand('b', 'Миша'), hand('c', 'Юля', { angle: 10 })]}
+        onSelect={() => {}}
+      />,
+    );
+    const layers = [...container.querySelectorAll('.clock-stick, .clock-hand')].map((g) => g.classList[0]);
+    expect(layers).toEqual([
+      'clock-stick',
+      'clock-stick',
+      'clock-stick',
+      'clock-hand',
+      'clock-hand',
+      'clock-hand',
+    ]);
+  });
+
   it('a hand with an old fix looks like any other (a still phone reports rarely)', () => {
     render(<ClockFace dial={dial} hands={[hand('m', 'Аня', { stale: true })]} onSelect={() => {}} />);
     expect(screen.getByRole('button', { name: /Аня/ })).not.toHaveClass('stale');

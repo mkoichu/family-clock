@@ -21,7 +21,7 @@ describe('EmojiSearch', () => {
     const onPick = vi.fn();
     render(<EmojiSearch onPick={onPick} />);
     expect(screen.queryByTestId('picker')).toBeNull();
-    await userEvent.click(screen.getByRole('button', { name: /Ещё значки/ }));
+    await userEvent.click(screen.getByRole('button', { name: /Выбрать значок/ }));
     const picker = await screen.findByTestId('picker');
     expect(made[0]).toMatchObject({ locale: 'ru', dataSource: expect.stringMatching(/data\.json/) });
     picker.dispatchEvent(new CustomEvent('emoji-click', { detail: { unicode: '🦄' } }));

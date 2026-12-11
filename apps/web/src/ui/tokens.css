@@ -1,4 +1,17 @@
 /* Family Clock theme: parchment, ink and brass. Large type and big targets for grandparents. */
+
+/* The device's own colour emoji, first in every font list but for emoji only. Without it some TVs draw
+   ❤️ ☕ ✈️ ⚙️ in black: their text fonts have plain outlines of these older symbols, and the browser takes
+   the first font that has the character. Letters, digits and arrows stay in the text font. */
+@font-face {
+  font-family: 'Device Emoji';
+  src:
+    local('Apple Color Emoji'), local('AppleColorEmoji'), local('Segoe UI Emoji'), local('SegoeUIEmoji'),
+    local('Noto Color Emoji'), local('NotoColorEmoji'), local('Samsung Color Emoji'),
+    local('SamsungColorEmoji'), local('Android Emoji'), local('AndroidEmoji'), local('Twemoji Mozilla'),
+    local('Twemoji'), local('EmojiOne Color'), local('JoyPixels');
+  unicode-range: U+200D, U+231A-2BFF, U+3030, U+303D, U+3297, U+3299, U+FE0F, U+1F000-1FAFF;
+}
 :root {
   --color-parchment: #f4ecd8;
   --color-parchment-dark: #e8dcbc;
@@ -10,8 +23,9 @@
   --color-muted: #5c4f3d;
   --color-danger: #9b2c2c;
   --color-ok: #2f6b3a;
-  --font-display: 'Cormorant Garamond', Georgia, 'Times New Roman', serif;
-  --font-body: system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+  --font-display: 'Device Emoji', 'Cormorant Garamond', Georgia, 'Times New Roman', serif;
+  --font-body:
+    'Device Emoji', system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
   --text-base: 20px;
   --text-lg: 24px;
   --text-xl: 32px;
@@ -466,41 +480,6 @@ hr {
 }
 
 /* Places & viewers */
-.icon-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(var(--tap), 1fr));
-  gap: 8px;
-  border: none;
-  padding: 0;
-}
-.icon-grid legend {
-  font-weight: 600;
-  color: var(--color-navy);
-  margin-bottom: 6px;
-}
-.icon-choice {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  min-height: var(--tap);
-  font-size: 30px;
-  border: 2px solid var(--color-parchment-dark);
-  border-radius: 12px;
-  background: #fffdf7;
-  cursor: pointer;
-}
-.icon-choice.selected {
-  border: 3px solid var(--color-navy);
-  background: var(--color-gold);
-}
-.icon-choice:has(input:focus-visible) {
-  outline: 4px solid var(--color-gold);
-}
-.place-icon {
-  font-size: 56px;
-  width: 88px;
-  text-align: center;
-}
 .viewer-list {
   list-style: none;
   padding: 0;
@@ -675,7 +654,8 @@ hr {
   font-size: 22px;
   fill: var(--color-gold-dark);
 }
-.clock-hand {
+.clock-hand,
+.clock-stick {
   cursor: pointer;
   transform-box: view-box;
   transform-origin: 500px 500px;
@@ -933,23 +913,13 @@ button.places-link {
   margin-bottom: 4px;
 }
 
-/* "More icons": quiet until asked */
-.link-button {
-  border: none;
-  background: none;
-  padding: 8px 4px;
-  color: var(--color-navy-light);
-  font-size: var(--text-base);
-  text-decoration: underline;
-  text-underline-offset: 4px;
-  cursor: pointer;
-}
 .emoji-search {
-  grid-column: 1 / -1;
-  width: 100%;
+  flex-basis: 100%;
+  min-width: 0; /* the library fits the dialog instead of widening it */
 }
 .emoji-search emoji-picker {
   width: 100%;
+  --num-columns: 6;
   height: 360px;
   --border-radius: 12px;
   --background: #fffaf0;
@@ -1106,8 +1076,84 @@ button.places-link {
   font-weight: 600;
   padding: 8px 0;
 }
-.own-place {
+.own-place,
+.place-edit {
   border: 2px dashed var(--color-parchment-dark);
   border-radius: var(--radius);
   padding: 12px;
+  margin-bottom: 14px;
+}
+
+/* A place once set up: icon, name and address on one compact row, with a small ✏️ to open it */
+.place-summary {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin-bottom: 14px;
+}
+.card .place-summary {
+  margin: 0;
+}
+
+.dialog .place-summary {
+  padding: 10px 12px;
+  border: 2px solid var(--color-parchment-dark);
+  border-radius: var(--radius);
+  background: #fffdf7;
+}
+.place-summary-icon {
+  flex: none;
+  font-size: 40px;
+  line-height: 1;
+}
+.place-summary-text {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  overflow-wrap: anywhere;
+}
+.place-summary-text strong {
+  font-family: var(--font-display);
+  font-size: var(--text-xl);
+  color: var(--color-navy);
+  line-height: 1.15;
+}
+.edit-button {
+  flex: none;
+  width: var(--tap);
+  height: var(--tap);
+  border-radius: 50%;
+  border: 2px solid var(--color-navy);
+  background: #fffaf0;
+  font-size: 24px;
+  cursor: pointer;
+  box-shadow: var(--shadow);
+}
+.edit-button:hover {
+  background: var(--color-parchment-dark);
+}
+
+/* Icon: the chosen one, large, beside the button that opens the emoji library */
+.icon-pick {
+  flex-direction: row;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 14px;
+}
+.icon-pick > .big-button {
+  flex: 1 1 0;
+  min-width: 0;
+  padding-inline: 0.8em;
+}
+.icon-current {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 64px;
+  height: 64px;
+  font-size: 40px;
+  border: 3px solid var(--color-gold);
+  border-radius: var(--radius);
+  background: #fffdf7;
 }

@@ -11,6 +11,7 @@ import { AddressSuggestions } from '../map/AddressSuggestions';
 import { useGeocoder } from '../map/geocoder';
 import { MEMBER_COLORS, memberColor } from './colors';
 import { IconPicker } from '../places/IconPicker';
+import { PlaceSummary } from '../places/PlaceSummary';
 import { RadiusOverride } from '../places/RadiusOverride';
 import { usePlaceRadius } from '../data/FamilyData';
 import { AvatarCropper } from './AvatarCropper';
@@ -46,6 +47,18 @@ export function MemberEditor({ member, onClose }: { member: Member; onClose(): v
     })),
   );
   const familyM = usePlaceRadius();
+  // Which places are open for editing: a configured one shows as one line with ✏️, an empty one starts open.
+  const [editing, setEditing] = useState<ReadonlySet<string>>(
+    () => new Set([...(member.home ? [] : ['home']), ...(member.work ? [] : ['work'])]),
+  );
+  const setOpen = (key: string, open: boolean) =>
+    setEditing((s) => {
+      const next = new Set(s);
+      if (open) next.add(key);
+      else next.delete(key);
+      return next;
+    });
+  const radiusLine = (m?: number) => (m ? `⭕ ${t('places.radius', { m })}` : undefined);
   const [moreOpen, setMoreOpen] = useState(false);
   const [source, setSource] = useState<File | null>(null); // the photo as chosen, to reframe it again
   const [errors, setErrors] = useState<Partial<Record<Field, string>>>({});
@@ -143,6 +156,15 @@ export function MemberEditor({ member, onClose }: { member: Member; onClose(): v
     }
     if (Object.keys(errs).length > 0 || !parsed.success) {
       if (errs.phone || errs.email) setMoreOpen(true);
+      // An error in a folded place opens it, so the message shows next to its fields.
+      setEditing(
+        (s) =>
+          new Set([
+            ...s,
+            ...(['home', 'work'] as const).filter((k) => errs[k]),
+            ...(errs.places ? own.map((p) => p.id) : []),
+          ]),
+      );
       setErrors(errs);
       setSaving(false);
       return;
@@ -254,66 +276,109 @@ export function MemberEditor({ member, onClose }: { member: Member; onClose(): v
             ))}
           </div>
         </fieldset>
-        {input('home', `🏠 ${t('members.home')}`, home, setHome, 'text', true)}
-        {home.trim() && (
-          <RadiusOverride id="home-radius" value={homeRadiusM} familyM={familyM} onChange={setHomeRadiusM} />
-        )}
-        {input('work', `💼 ${t('members.work')}`, work, setWork, 'text', true)}
-        {work.trim() && (
-          <RadiusOverride id="work-radius" value={workRadiusM} familyM={familyM} onChange={setWorkRadiusM} />
-        )}
-        {own.map((p) => (
-          <fieldset key={p.id} className="field own-place">
-            <legend>
-              {p.icon} {p.name || t('members.newPlace')}
-            </legend>
-            <div className="field">
-              <label htmlFor={`pn-${p.id}`}>{t('places.name')}</label>
-              <input
-                id={`pn-${p.id}`}
-                value={p.name}
-                maxLength={40}
-                onChange={(e) => changeOwn(p.id, { name: e.target.value })}
-              />
+        {(['home', 'work'] as const).map((key) => {
+          const [text, setText, radius, setRadius] =
+            key === 'home'
+              ? ([home, setHome, homeRadiusM, setHomeRadiusM] as const)
+              : ([work, setWork, workRadiusM, setWorkRadiusM] as const);
+          const icon = key === 'home' ? '🏠' : '💼';
+          return editing.has(key) ? (
+            <div key={key} className="place-edit">
+              {input(key, `${icon} ${t(`members.${key}`)}`, text, setText, 'text', true)}
+              {text.trim() && (
+                <>
+                  <RadiusOverride
+                    id={`${key}-radius`}
+                    value={radius}
+                    familyM={familyM}
+                    onChange={setRadius}
+                  />
+                  <BigButton variant="secondary" icon="✔️" onClick={() => setOpen(key, false)}>
+                    {t('places.done')}
+                  </BigButton>
+                </>
+              )}
             </div>
-            <IconPicker value={p.icon} onChange={(icon) => changeOwn(p.id, { icon })} name={`icon-${p.id}`} />
-            <div className="field">
-              <label htmlFor={`pa-${p.id}`}>{t('members.address')}</label>
-              <input
-                id={`pa-${p.id}`}
-                value={p.address}
-                autoComplete="off"
-                onChange={(e) => changeOwn(p.id, { address: e.target.value })}
-              />
-              <AddressSuggestions text={p.address} onPick={(address) => changeOwn(p.id, { address })} />
-            </div>
-            <RadiusOverride
-              id={`pr-${p.id}`}
-              value={p.customRadiusM}
-              familyM={familyM}
-              onChange={(customRadiusM) => changeOwn(p.id, { customRadiusM })}
+          ) : (
+            <PlaceSummary
+              key={key}
+              icon={icon}
+              name={t(`members.${key}`)}
+              address={text.trim() || t('places.notSet')}
+              detail={radiusLine(radius)}
+              onEdit={() => setOpen(key, true)}
             />
-            <BigButton
-              variant="secondary"
-              icon="🗑️"
-              aria-label={t('members.removePlace', { name: p.name || t('members.newPlace') })}
-              onClick={() => setOwn((list) => list.filter((k) => k.id !== p.id))}
-            >
-              {t('members.removePlaceShort')}
-            </BigButton>
-          </fieldset>
-        ))}
+          );
+        })}
+        {own.map((p) =>
+          editing.has(p.id) ? (
+            <fieldset key={p.id} className="field own-place">
+              <legend>
+                {p.icon} {p.name || t('members.newPlace')}
+              </legend>
+              <div className="field">
+                <label htmlFor={`pn-${p.id}`}>{t('places.name')}</label>
+                <input
+                  id={`pn-${p.id}`}
+                  value={p.name}
+                  maxLength={40}
+                  onChange={(e) => changeOwn(p.id, { name: e.target.value })}
+                />
+              </div>
+              <IconPicker value={p.icon} onChange={(icon) => changeOwn(p.id, { icon })} />
+              <div className="field">
+                <label htmlFor={`pa-${p.id}`}>{t('members.address')}</label>
+                <input
+                  id={`pa-${p.id}`}
+                  value={p.address}
+                  autoComplete="off"
+                  onChange={(e) => changeOwn(p.id, { address: e.target.value })}
+                />
+                <AddressSuggestions text={p.address} onPick={(address) => changeOwn(p.id, { address })} />
+              </div>
+              <RadiusOverride
+                id={`pr-${p.id}`}
+                value={p.customRadiusM}
+                familyM={familyM}
+                onChange={(customRadiusM) => changeOwn(p.id, { customRadiusM })}
+              />
+              <div className="button-row">
+                {p.name.trim() && p.address.trim() && (
+                  <BigButton variant="secondary" icon="✔️" onClick={() => setOpen(p.id, false)}>
+                    {t('places.done')}
+                  </BigButton>
+                )}
+                <BigButton
+                  variant="secondary"
+                  icon="🗑️"
+                  aria-label={t('members.removePlace', { name: p.name || t('members.newPlace') })}
+                  onClick={() => setOwn((list) => list.filter((k) => k.id !== p.id))}
+                >
+                  {t('members.removePlaceShort')}
+                </BigButton>
+              </div>
+            </fieldset>
+          ) : (
+            <PlaceSummary
+              key={p.id}
+              icon={p.icon}
+              name={p.name}
+              address={p.address}
+              detail={radiusLine(p.customRadiusM)}
+              onEdit={() => setOpen(p.id, true)}
+            />
+          ),
+        )}
         {err('places')}
         {own.length < MAX_MEMBER_PLACES && (
           <BigButton
             variant="secondary"
             icon="➕"
-            onClick={() =>
-              setOwn((l) => [
-                ...l,
-                { id: Math.random().toString(36).slice(2, 10), name: '', address: '', icon: DEFAULT_ICON },
-              ])
-            }
+            onClick={() => {
+              const id = Math.random().toString(36).slice(2, 10);
+              setOwn((l) => [...l, { id, name: '', address: '', icon: DEFAULT_ICON }]);
+              setOpen(id, true);
+            }}
           >
             {t('members.addPlace')}
           </BigButton>

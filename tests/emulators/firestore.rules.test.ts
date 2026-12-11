@@ -226,6 +226,13 @@ describe('places', () => {
     await assertSucceeds(setDoc(doc(as(GRANDMA), 'places', 'p5'), noRadius));
   });
 
+  it('a place may keep the address it was found by, up to 200 characters', async () => {
+    const db = as(GRANDMA);
+    await assertSucceeds(setDoc(doc(db, 'places', 'p6'), { ...place, address: 'Herzl 1, Тель-Авив' }));
+    await assertFails(setDoc(doc(db, 'places', 'p7'), { ...place, address: 'x'.repeat(201) }));
+    await assertFails(setDoc(doc(db, 'places', 'p8'), { ...place, address: 7 }));
+  });
+
   it('stranger cannot read or write places', async () => {
     await assertFails(getDocs(collection(as(STRANGER), 'places')));
     await assertFails(setDoc(doc(as(STRANGER), 'places', 'p2'), place));

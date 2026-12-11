@@ -1,62 +1,15 @@
 import { useTranslation } from 'react-i18next';
 import { EmojiSearch } from './EmojiSearch';
 
-export const PLACE_ICONS = [
-  '❤️',
-  '🏠',
-  '🏫',
-  '🏥',
-  '🛒',
-  '☕',
-  '🍽️',
-  '🏖️',
-  '🌳',
-  '⛪',
-  '🕍',
-  '🏋️',
-  '🎭',
-  '🎬',
-  '📚',
-  '🏊',
-  '⚽',
-  '🚉',
-  '✈️',
-  '🏢',
-  '🏦',
-  '💊',
-  '🐾',
-  '🎵',
-];
-
-/** The quick icons plus the full emoji library; `name` keeps several pickers on one page apart. */
-export function IconPicker({
-  value,
-  onChange,
-  name,
-}: {
-  value: string;
-  onChange(icon: string): void;
-  name: string;
-}) {
+/** The chosen icon, large, beside one button that opens the whole emoji library. */
+export function IconPicker({ value, onChange }: { value: string; onChange(icon: string): void }) {
   const { t } = useTranslation();
   return (
-    <fieldset className="field icon-grid">
-      <legend>{t('places.icon')}</legend>
-      {(PLACE_ICONS.includes(value) ? PLACE_ICONS : [value, ...PLACE_ICONS]).map((i) => (
-        <label key={i} className={i === value ? 'icon-choice selected' : 'icon-choice'}>
-          <input
-            type="radio"
-            name={name}
-            value={i}
-            aria-label={i}
-            checked={i === value}
-            onChange={() => onChange(i)}
-            className="visually-hidden"
-          />
-          <span aria-hidden="true">{i}</span>
-        </label>
-      ))}
+    <div className="field icon-pick" role="group" aria-label={t('places.icon')}>
+      <span className="icon-current" role="img" aria-label={`${t('places.icon')}: ${value}`}>
+        {value}
+      </span>
       <EmojiSearch onPick={onChange} />
-    </fieldset>
+    </div>
   );
 }

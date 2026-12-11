@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { getFirestore } from 'firebase-admin/firestore';
 import { GRANDMA, HOME, login, postOwnTracks, seedFamily, TOKEN } from './seed';
 
 test.beforeEach(seedFamily);
@@ -50,24 +51,27 @@ test('a new special place shows next to a member inside it', async ({ page }) =>
   await page.getByRole('button', { name: /Добавить место/ }).click();
   await page.getByLabel('Название').fill('Пляж');
   // Any emoji from the full library, found by searching in Russian.
-  await page.getByRole('button', { name: /Ещё значки/ }).click();
+  await page.getByRole('button', { name: /Выбрать значок/ }).click();
   const picker = page.locator('emoji-picker');
+  await picker.getByRole('menuitem').first().waitFor(); // the library has loaded
   await picker.getByPlaceholder('Искать').fill('кит');
   const whale = picker.getByRole('option', { name: /кит/ }).first();
   const emoji = (await whale.textContent())!.trim();
   await whale.click();
-  await expect(page.getByRole('radio', { name: emoji })).toBeChecked();
-  await page.getByRole('radio', { name: '🏖️' }).check({ force: true });
+  await expect(page.getByRole('img', { name: `Значок: ${emoji}` })).toBeVisible();
   // Address autocomplete: picking a suggestion finds it.
   await page.getByLabel(/Адрес/).fill('Herzl');
   await page.getByRole('button', { name: /Herzl, Тель-Авив/ }).click();
   await expect(page.getByText(/Найдено: Herzl, Тель-Авив/)).toBeVisible();
-  await page.getByRole('button', { name: /Нажмите на карту/ }).click();
   await page.getByRole('button', { name: /Сохранить/ }).click();
-  await expect(page.getByText('🏖️ Пляж')).toBeVisible();
-  await postOwnTracks('m1', TOKEN, 32.0809, 34.7806);
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+  // Once saved: one compact line with the icon, name and address, and a ✏️ to change it.
+  await expect(page.getByText('Herzl, Тель-Авив', { exact: true })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Изменить: Пляж' })).toBeVisible();
+  const [beach] = (await getFirestore().collection('places').where('name', '==', 'Пляж').get()).docs;
+  await postOwnTracks('m1', TOKEN, beach!.get('lat') as number, beach!.get('lng') as number);
   await page.getByRole('link', { name: /Список/ }).click();
-  await expect(page.getByRole('button', { name: /Аня Койху/ })).toContainText('🏖️ Пляж');
+  await expect(page.getByRole('button', { name: /Аня Койху/ })).toContainText(`${emoji} Пляж`);
 });
 
 test('home with its own radius: 450 m away counts as home once the radius is 500 m', async ({ page }) => {
@@ -78,6 +82,7 @@ test('home with its own radius: 450 m away counts as home once the radius is 500
   await expect(page.getByRole('button', { name: 'Аня Койху — Дома' })).toHaveCount(0);
   await page.getByRole('link', { name: /Список/ }).click();
   await page.getByRole('button', { name: /Аня Койху/ }).click();
+  await page.getByRole('button', { name: 'Изменить: Дом' }).click(); // home is set: folded until ✏️
   await page.getByRole('checkbox', { name: /Свой радиус/ }).check();
   await page.getByRole('slider').fill('500');
   await expect(page.getByText('Радиус: 500 м')).toBeVisible();
@@ -85,4 +90,30 @@ test('home with its own radius: 450 m away counts as home once the radius is 500
   await expect(page.getByRole('dialog')).toHaveCount(0);
   await page.getByRole('link', { name: /Часы/ }).click();
   await expect(page.getByRole('button', { name: 'Аня Койху — Дома' })).toBeVisible({ timeout: 3_000 });
+});
+
+test('emoji stay in colour where a text font has a black version of them (some TVs)', async ({ page }) => {
+  await page.goto('/');
+  const drawn = await page.evaluate(() => {
+    const ink = (font: string) => {
+      const c = document.createElement('canvas');
+      c.width = c.height = 40;
+      const g = c.getContext('2d', { willReadFrequently: true })!;
+      g.font = `28px ${font}`;
+      g.textBaseline = 'top';
+      g.fillText('\u2764\uFE0F', 2, 2);
+      const px = g.getImageData(0, 0, 40, 40).data;
+      for (let i = 0; i < px.length; i += 4)
+        if (px[i + 3]! > 64 && Math.abs(px[i]! - px[i + 1]!) + Math.abs(px[i + 1]! - px[i + 2]!) > 60)
+          return 'colour';
+      return 'black';
+    };
+    // A text font with a black ❤ (Menlo on a Mac, DejaVu on Linux) stands in for the TV's.
+    return {
+      body: getComputedStyle(document.body).fontFamily,
+      heart: ink('"Device Emoji", Menlo, "DejaVu Sans Mono"'),
+    };
+  });
+  expect(drawn.body).toMatch(/^"?Device Emoji/); // WebKit leaves out the quotes
+  expect(drawn.heart).toBe('colour');
 });

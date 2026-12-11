@@ -11,6 +11,13 @@ const geocode = vi.fn(async (address: string) => ({ address, lat: 32, lng: 34 })
 const suggest = async (text: string) => [`${text} 5, Хайфа`];
 vi.mock('../map/geocoder', () => ({ useGeocoder: () => geocode, useAddressSuggest: () => suggest }));
 
+vi.mock('../places/EmojiSearch', () => ({
+  EmojiSearch: ({ onPick }: { onPick(e: string): void }) => (
+    <button type="button" onClick={() => onPick('🏋️')}>
+      library
+    </button>
+  ),
+}));
 vi.mock('../invite/InviteDialog', () => ({
   InviteDialog: ({ member }: { member: { name: string } }) => <div>invite dialog for {member.name}</div>,
 }));
@@ -157,6 +164,7 @@ describe('MemberEditor', () => {
 
   describe('places of their own', () => {
     const gym = { id: 'g1', name: 'Спортзал', address: 'Herzl 1', lat: 31, lng: 35 };
+    const edit = (name: string) => userEvent.click(screen.getByRole('button', { name: `Изменить: ${name}` }));
 
     it('come below home and work; add one with a name and an address, geocoded on save', async () => {
       render(<MemberEditor member={anya} onClose={onClose} />);
@@ -179,7 +187,8 @@ describe('MemberEditor', () => {
 
     it('a saved place keeps its coordinates while its address is unchanged', async () => {
       render(<MemberEditor member={{ ...anya, places: [gym] }} onClose={onClose} />);
-      expect(screen.getByLabelText('Название')).toHaveValue('Спортзал');
+      expect(screen.queryByLabelText('Название')).toBeNull(); // folded: one line with ✏️
+      expect(screen.getByText('Herzl 1')).toBeInTheDocument();
       await userEvent.click(screen.getByRole('button', { name: /Сохранить/ }));
       expect(geocode).not.toHaveBeenCalled();
       expect(update).toHaveBeenCalledWith('a', expect.objectContaining({ places: [{ ...gym, icon: '📍' }] }));
@@ -187,6 +196,7 @@ describe('MemberEditor', () => {
 
     it('a renamed place keeps its address but saves the new name', async () => {
       render(<MemberEditor member={{ ...anya, places: [gym] }} onClose={onClose} />);
+      await edit('Спортзал');
       await userEvent.clear(screen.getByLabelText('Название'));
       await userEvent.type(screen.getByLabelText('Название'), 'Бассейн');
       await userEvent.click(screen.getByRole('button', { name: /Сохранить/ }));
@@ -198,6 +208,7 @@ describe('MemberEditor', () => {
 
     it('a place can have its own radius instead of the family one, and drop it again', async () => {
       const { unmount } = render(<MemberEditor member={{ ...anya, places: [gym] }} onClose={onClose} />);
+      await edit('Спортзал');
       await userEvent.click(screen.getByRole('checkbox', { name: /Свой радиус/ }));
       await userEvent.click(screen.getByRole('button', { name: /Сохранить/ }));
       expect(update).toHaveBeenLastCalledWith(
@@ -208,6 +219,8 @@ describe('MemberEditor', () => {
       render(
         <MemberEditor member={{ ...anya, places: [{ ...gym, customRadiusM: 400 }] }} onClose={onClose} />,
       );
+      expect(screen.getByText('⭕ Радиус: 400 м')).toBeInTheDocument(); // shown on the folded line
+      await edit('Спортзал');
       expect(screen.getByRole('slider')).toHaveValue('400');
       await userEvent.click(screen.getByRole('checkbox', { name: /Свой радиус/ }));
       await userEvent.click(screen.getByRole('button', { name: /Сохранить/ }));
@@ -224,6 +237,8 @@ describe('MemberEditor', () => {
       expect(screen.queryByRole('checkbox', { name: /Свой радиус/ })).toBeNull(); // no address yet
       cleanup();
       render(<MemberEditor member={{ ...anya, home, work }} onClose={onClose} />);
+      await edit('Дом');
+      await edit('Работа');
       const [homeBox, workBox] = screen.getAllByRole('checkbox', { name: /Свой радиус/ });
       expect(homeBox).not.toBeChecked();
       expect(workBox).toBeChecked();
@@ -240,15 +255,26 @@ describe('MemberEditor', () => {
       );
     });
 
-    it('each place has its own icon, picked from the same grid as shared places', async () => {
+    it('each place has its own icon, picked from the emoji library', async () => {
       render(<MemberEditor member={{ ...anya, places: [gym] }} onClose={onClose} />);
-      await userEvent.click(screen.getByRole('radio', { name: '🏋️' }));
+      await edit('Спортзал');
+      await userEvent.click(screen.getByRole('button', { name: 'library' }));
       await userEvent.click(screen.getByRole('button', { name: /Сохранить/ }));
       expect(update).toHaveBeenCalledWith('a', expect.objectContaining({ places: [{ ...gym, icon: '🏋️' }] }));
     });
 
+    it('"Done" folds a place back to one line; empty home and work start open', async () => {
+      render(<MemberEditor member={{ ...anya, places: [gym] }} onClose={onClose} />);
+      expect(screen.getByLabelText(/Дом/)).toHaveValue(''); // nothing set yet: open
+      await edit('Спортзал');
+      await userEvent.click(screen.getByRole('button', { name: /Готово/ }));
+      expect(screen.queryByLabelText('Название')).toBeNull();
+      expect(screen.getByRole('button', { name: 'Изменить: Спортзал' })).toBeInTheDocument();
+    });
+
     it('can be removed, and a row left empty is ignored', async () => {
       render(<MemberEditor member={{ ...anya, places: [gym] }} onClose={onClose} />);
+      await edit('Спортзал');
       await userEvent.click(screen.getByRole('button', { name: /Убрать место «Спортзал»/ }));
       expect(screen.queryByLabelText('Название')).toBeNull();
       await userEvent.click(screen.getByRole('button', { name: /Добавить место/ }));

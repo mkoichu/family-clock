@@ -69,14 +69,20 @@ describe('PlaceEditor', () => {
     expect(create).not.toHaveBeenCalled();
   });
 
-  it('creates a place from a found address with the chosen icon', async () => {
+  it('creates a place from a found address with the chosen icon, keeping the address to show', async () => {
     render(<PlaceEditor onClose={onClose} />);
     await userEvent.type(screen.getByLabelText('Название'), 'Пляж');
-    await userEvent.click(screen.getByRole('radio', { name: '🏖️' }));
+    await userEvent.click(screen.getByRole('button', { name: 'library' }));
     await userEvent.type(screen.getByLabelText(/Адрес/), 'Beach road');
     await userEvent.click(screen.getByRole('button', { name: /Найти адрес/ }));
     await userEvent.click(screen.getByRole('button', { name: /Сохранить/ }));
-    expect(create).toHaveBeenCalledWith({ name: 'Пляж', icon: '🏖️', lat: 32.1, lng: 34.8 });
+    expect(create).toHaveBeenCalledWith({
+      name: 'Пляж',
+      icon: '👨‍👩‍👧‍👦',
+      address: 'Beach road',
+      lat: 32.1,
+      lng: 34.8,
+    });
     expect(onClose).toHaveBeenCalled();
   });
 
@@ -92,7 +98,7 @@ describe('PlaceEditor', () => {
     const place: Place = { id: 'p1', name: 'Дача', icon: '🏖️', lat: 32, lng: 34, radiusM: 300 };
     render(<PlaceEditor place={place} onClose={onClose} />);
     await userEvent.click(screen.getByRole('button', { name: 'library' }));
-    expect(screen.getByRole('radio', { name: '👨‍👩‍👧‍👦' })).toBeChecked();
+    expect(screen.getByRole('img', { name: 'Значок: 👨‍👩‍👧‍👦' })).toBeInTheDocument();
     await userEvent.click(screen.getByRole('button', { name: /Сохранить/ }));
     expect(update).toHaveBeenCalledWith('p1', expect.objectContaining({ icon: '👨‍👩‍👧‍👦' }));
   });
@@ -105,9 +111,18 @@ describe('PlaceEditor', () => {
     expect(update).toHaveBeenCalledWith('p1', { name: 'Пляж', icon: '🏖️', lat: 32, lng: 34 });
   });
 
-  it('offers 24 preset icons', () => {
+  it('shows the chosen icon and one button to the emoji library, no preset grid', () => {
     render(<PlaceEditor onClose={onClose} />);
-    expect(screen.getAllByRole('radio')).toHaveLength(24);
+    expect(screen.getByRole('img', { name: 'Значок: 📍' })).toBeInTheDocument();
+    expect(screen.queryAllByRole('radio')).toHaveLength(0);
+  });
+
+  it('a place picked on the map drops the old looked-up address', async () => {
+    const place: Place = { id: 'p1', name: 'Дача', icon: '🏖️', lat: 32, lng: 34, address: 'Старый адрес' };
+    render(<PlaceEditor place={place} onClose={onClose} />);
+    await userEvent.click(screen.getByRole('button', { name: /Нажмите на карту/ }));
+    await userEvent.click(screen.getByRole('button', { name: /Сохранить/ }));
+    expect(update).toHaveBeenCalledWith('p1', expect.not.objectContaining({ address: expect.anything() }));
   });
 });
 

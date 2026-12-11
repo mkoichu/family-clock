@@ -126,6 +126,33 @@ export function ClockFace({ dial, hands, onSelect }: Props) {
         );
       })}
 
+      {/* Every stick first, then the brass cap, then every face: a hand never covers someone's photo or name. */}
+      {ordered.map((hand) => {
+        const tipY = C - hand.length;
+        return (
+          <g
+            key={hand.id}
+            className="clock-stick"
+            aria-hidden="true"
+            style={{ transform: `rotate(${hand.angle}deg)` }}
+            onClick={() => onSelect(hand.id)}
+          >
+            {/* A bold arrow with a dark outline, so it reads clearly against the parchment. */}
+            <path
+              d={`M ${C - 10} ${C} L ${C - 5} ${tipY + 62} L ${C - 16} ${tipY + 62} L ${C} ${tipY + 28} L ${C + 16} ${tipY + 62} L ${C + 5} ${tipY + 62} L ${C + 10} ${C} Z`}
+              fill={hand.color}
+              stroke="#2b1408"
+              strokeWidth={3}
+              strokeLinejoin="round"
+            />
+            <path d={`M ${C} ${C - 90} l 12 22 l -12 22 l -12 -22 Z`} fill="#c9a227" stroke="#2b1408" />
+          </g>
+        );
+      })}
+
+      <circle cx={C} cy={C} r={30} fill="url(#brass)" stroke="#6e5410" strokeWidth={3} />
+      <circle cx={C} cy={C} r={8} fill="#6e5410" />
+
       {ordered.map((hand) => {
         const { color } = hand;
         const tipY = C - hand.length;
@@ -151,15 +178,6 @@ export function ClockFace({ dial, hands, onSelect }: Props) {
             }}
           >
             <title>{hand.title}</title>
-            {/* A bold arrow with a dark outline, so it reads clearly against the parchment. */}
-            <path
-              d={`M ${C - 10} ${C} L ${C - 5} ${tipY + 62} L ${C - 16} ${tipY + 62} L ${C} ${tipY + 28} L ${C + 16} ${tipY + 62} L ${C + 5} ${tipY + 62} L ${C + 10} ${C} Z`}
-              fill={color}
-              stroke="#2b1408"
-              strokeWidth={3}
-              strokeLinejoin="round"
-            />
-            <path d={`M ${C} ${C - 90} l 12 22 l -12 22 l -12 -22 Z`} fill="#c9a227" stroke="#2b1408" />
             <g
               className="hand-head"
               style={{ transform: `rotate(${-hand.angle}deg)`, transformOrigin: `${C}px ${tipY}px` }}
@@ -193,9 +211,6 @@ export function ClockFace({ dial, hands, onSelect }: Props) {
           </g>
         );
       })}
-
-      <circle cx={C} cy={C} r={30} fill="url(#brass)" stroke="#6e5410" strokeWidth={3} />
-      <circle cx={C} cy={C} r={8} fill="#6e5410" />
     </svg>
   );
 }

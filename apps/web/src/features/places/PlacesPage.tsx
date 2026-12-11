@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { BigButton } from '../../ui/BigButton';
 import { useFamilyData, usePlaceRadius } from '../data/FamilyData';
 import { PlaceEditor } from './PlaceEditor';
+import { PlaceSummary } from './PlaceSummary';
 
 export function PlacesPage() {
   const { t } = useTranslation();
@@ -19,25 +20,19 @@ export function PlacesPage() {
       </BigButton>
       {sorted.length === 0 && <p className="lead">{t('places.empty')}</p>}
       {sorted.map((p) => (
-        <button key={p.id} type="button" className="member-row card" onClick={() => setEditing(p)}>
-          {p.photo ? (
-            <img className="place-photo" src={p.photo} alt="" />
-          ) : (
-            <span className="place-icon" aria-hidden="true">
-              {p.icon}
-            </span>
-          )}
-          <span className="member-text">
-            <strong className="member-name">
-              {p.icon} {p.name}
-            </strong>
-            <span className="muted">
-              {p.customRadiusM
+        <div key={p.id} className="card">
+          <PlaceSummary
+            icon={p.photo ? <img className="place-photo" src={p.photo} alt="" /> : p.icon}
+            name={`${p.photo ? `${p.icon} ` : ''}${p.name}`}
+            address={p.address}
+            detail={
+              p.customRadiusM
                 ? `⭕ ${t('places.radius', { m: p.customRadiusM })}`
-                : t('places.familyRadius', { m: familyM })}
-            </span>
-          </span>
-        </button>
+                : t('places.familyRadius', { m: familyM })
+            }
+            onEdit={() => setEditing(p)}
+          />
+        </div>
       ))}
       {editing && (
         <PlaceEditor {...(editing !== 'new' && { place: editing })} onClose={() => setEditing(null)} />

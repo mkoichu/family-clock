@@ -1,6 +1,6 @@
 const COUNT = 6;
 const LIFE_MS = 700;
-const TARGETS = 'button, a, [role="button"], label.icon-choice, label.swatch';
+const TARGETS = 'button, a, [role="button"], label.swatch';
 
 /** A tiny burst of gold sparks wherever a button or link is tapped. Returns a stop function. */
 export function startSparkles(target: Document = document): () => void {
